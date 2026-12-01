@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SIS International Research Inc · Rapid Finance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bl-green:#00CD67; --bl-cyan:#00CDEF; --bl-navy:#002F68;
+  --bl-navy-900:#1A2763; --bl-slate:#485282; --bl-steel:#6A739A;
+  --bl-silver:#A3A9C1; --bl-line:#D1D4E0; --bl-pale:#E8E9EF;
+  --bl-bg:#F6F6F9; --bl-white:#FFFFFF; --bl-gold:#FFC858; --bl-error:#FB5038;
+  --bl-logo-blue:#60AFF0;
+  --font-display:'DM Serif Display',Georgia,serif;
+  --font-body:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --radius:16px; --radius-sm:8px;
+  --shadow-md:0 4px 12px rgba(26,39,99,.10);
+  --shadow-lg:0 8px 24px rgba(26,39,99,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-body);background:var(--bl-bg);color:var(--bl-slate);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1220px;margin:0 auto;padding:28px 20px 80px}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{height:34px;width:auto;display:block}
+.brand .divider{width:1px;height:30px;background:var(--bl-line)}
+.brand .lender{font-family:var(--font-display);color:var(--bl-navy);font-size:22px;line-height:1}
+.brand .lender small{display:block;font-family:var(--font-body);font-size:11px;letter-spacing:.10em;text-transform:uppercase;color:var(--bl-steel);margin-top:4px;font-weight:600}
+
+h1.page{font-family:var(--font-display);color:var(--bl-navy);font-size:34px;font-weight:400;margin:18px 0 2px}
+.sub{color:var(--bl-steel);font-size:14px;margin-bottom:6px}
+.sub b{color:var(--bl-navy);font-weight:700}
+.validline{font-size:12px;color:var(--bl-steel);margin-bottom:22px}
+
+.amtpanel{background:var(--bl-navy);border-radius:var(--radius);padding:24px 28px;box-shadow:var(--shadow-lg);margin-bottom:26px;display:grid;grid-template-columns:1.15fr 1fr;gap:24px 40px;align-items:start}
+.amtpanel .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9fb2d6;margin-bottom:10px}
+.amtpanel .row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+.amtpanel .numbox{width:170px;text-align:right;font-family:var(--font-display);font-size:24px;color:#fff;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.28);border-radius:var(--radius-sm);padding:8px 12px}
+.amtpanel .numbox.sm{width:150px;font-size:20px;padding:6px 12px}
+.amtpanel .numbox:focus{outline:none;border-color:var(--bl-green)}
+.amtpanel input[type=range]{background:rgba(255,255,255,.18)}
+.amtpanel .hint{font-size:11.5px;color:#9fb2d6;margin-top:10px}
+.amtpanel .hint b{color:#fff}
+.amtpanel .presets button{background:transparent;border-color:rgba(255,255,255,.3);color:#fff}
+.amtpanel .presets button.on{background:var(--bl-green);border-color:var(--bl-green);color:#fff}
+.amtpanel .block + .block{margin-top:22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.14)}
+.paybox{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius-sm);padding:18px 18px 16px}
+.paybox .prow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.paybox .prow label{font-size:13px;font-weight:600;color:#fff}
+.paybox .result{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14);font-size:13px;color:#dbe4f5;line-height:1.6}
+.paybox .result .big{font-family:var(--font-display);font-size:22px;color:#fff;display:block;margin:2px 0}
+.paybox .result b{color:#fff}
+.paybox .result .warn{color:#ffb4a6;font-weight:700}
+.paybox .result .good{color:#7ff0b5;font-weight:700}
+.paybox .setbtn{margin-top:10px;font-family:var(--font-body);font-size:12px;font-weight:700;background:var(--bl-green);color:#fff;border:none;border-radius:999px;padding:7px 14px;cursor:pointer}
+.paybox .setbtn[hidden]{display:none}
+
+.panel{background:var(--bl-white);border:1px solid var(--bl-pale);border-radius:var(--radius);padding:26px 28px;box-shadow:var(--shadow-md);margin-bottom:24px}
+.panel h2{font-family:var(--font-display);color:var(--bl-navy);font-size:22px;font-weight:400;margin-bottom:6px}
+.panel h2.tight{margin-bottom:20px}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:999px;background:var(--bl-pale);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--bl-white);border:3px solid var(--bl-green);cursor:pointer;box-shadow:var(--shadow-md)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.presets button{font-family:var(--font-body);font-size:11.5px;font-weight:600;color:var(--bl-navy);background:var(--bl-white);border:1.5px solid var(--bl-line);border-radius:999px;padding:6px 12px;cursor:pointer;transition:.15s}
+.presets button:hover{border-color:var(--bl-cyan)}
+.presets button.on{background:var(--bl-navy);border-color:var(--bl-navy);color:#fff}
+
+.callout{display:flex;gap:12px;align-items:flex-start;background:#FFF8E8;border:1px solid var(--bl-gold);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px}
+.callout .ic{font-size:15px;line-height:1.2}
+.callout .tx{font-size:12.5px;color:#5a3d00}
+.callout .tx b{color:#3d2900}
+.callout.green{background:#EAFBF2;border-color:var(--bl-green)}
+.callout.green .tx{color:#0b5a33}
+.callout.green .tx b{color:#063f23}
+
+.lendhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:38px 0 14px}
+.lendhead h2{font-family:var(--font-display);color:var(--bl-navy);font-size:26px;font-weight:400}
+.lendhead .tag{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bl-steel)}
+
+.tablecard{background:var(--bl-white);border:1px solid var(--bl-pale);border-radius:var(--radius);box-shadow:var(--shadow-md);overflow:hidden;margin-bottom:24px}
+.tablehead{padding:20px 26px 14px}
+.tablehead .tier-note{font-size:12px;color:var(--bl-steel);max-width:900px}
+.tablehead .tier-note b{color:var(--bl-navy)}
+.dlgroup{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.btn{font-family:var(--font-body);font-weight:600;font-size:13px;border:none;border-radius:var(--radius-sm);padding:11px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:.15s}
+.btn-outline{background:var(--bl-white);color:var(--bl-navy);border:1.5px solid var(--bl-navy)}
+.btn-outline:hover{background:var(--bl-navy);color:#fff}
+.tablescroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px}
+thead th{background:var(--bl-navy);color:#fff;font-weight:600;text-align:right;padding:12px 10px;white-space:nowrap;font-size:11px;letter-spacing:.02em;vertical-align:bottom}
+thead th:first-child{text-align:left}
+thead th.broker{background:#013a80}
+thead th .thnote{display:block;font-weight:400;font-size:10px;color:#9fb2d6;letter-spacing:0;margin-top:3px}
+tbody td{text-align:right;padding:12px 10px;border-bottom:1px solid var(--bl-pale);white-space:nowrap;color:var(--bl-slate);font-variant-numeric:tabular-nums;vertical-align:top}
+tbody td:first-child{text-align:left;font-variant-numeric:normal;font-weight:700;color:var(--bl-navy)}
+tbody tr:nth-child(even){background:#fbfbfd}
+tbody td.factor{color:var(--bl-navy);font-weight:700}
+tbody td.pay{color:var(--bl-navy);font-weight:600}
+tbody td.bro{background:rgba(0,205,239,.06);color:var(--bl-navy);font-weight:600}
+tbody td.badcell{background:#FFF4F1}
+tbody td .sml{display:block;font-size:10.5px;font-weight:400;color:var(--bl-steel);margin-top:2px}
+tbody td .muted{color:var(--bl-silver)}
+.pill{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:var(--bl-gold);color:#5a3d00;vertical-align:1px}
+.pill.ok{background:#DDF7E9;color:#05753E}
+.pill.bad{background:#FFE1DA;color:#B3260F}
+.foot{padding:14px 26px;font-size:11.5px;color:var(--bl-steel);border-top:1px solid var(--bl-pale);background:var(--bl-bg);line-height:1.7}
+.foot b{color:var(--bl-navy)}
+
+.locwrap{padding:4px 26px 22px}
+.locctrl{display:grid;grid-template-columns:1fr 1.4fr;gap:20px 34px;align-items:start;margin-bottom:18px}
+.locctrl .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bl-steel);margin-bottom:10px}
+.locctrl .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.locctrl .numbox{width:150px;text-align:right;font-family:var(--font-display);font-size:21px;color:var(--bl-navy);border:1.5px solid var(--bl-line);border-radius:var(--radius-sm);padding:6px 12px}
+.locctrl .numbox:focus{outline:none;border-color:var(--bl-cyan)}
+.locctrl .hint{font-size:11px;color:var(--bl-steel);margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--bl-bg);border:1px solid var(--bl-pale);border-radius:var(--radius-sm);padding:12px 14px}
+.stat .n{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bl-steel)}
+.stat .v{font-family:var(--font-display);font-size:21px;color:var(--bl-navy);margin-top:4px}
+.stat .s{font-size:10.5px;color:var(--bl-steel);margin-top:2px}
+.stat.hl{background:#EAFBF2;border-color:#b9efd2}
+.stat.bro{background:rgba(0,205,239,.07);border-color:rgba(0,205,239,.3)}
+
+.closing-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:26px 40px}
+.closing-grid h3{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--bl-navy);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--bl-pale)}
+.closing-grid ul{list-style:none}
+.closing-grid li{font-size:13px;padding:6px 0 6px 22px;position:relative;color:var(--bl-slate)}
+.closing-grid li:before{content:"";position:absolute;left:2px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--bl-line)}
+.closing-grid li.req:before{background:var(--bl-gold)}
+.closing-grid li.got:before,.closing-grid li.none:before{background:var(--bl-green)}
+.closing-grid li b{color:var(--bl-navy);font-weight:600}
+.closing-grid li small{display:block;color:var(--bl-steel);font-size:11.5px}
+.poo{margin-top:12px;padding:14px 16px;background:var(--bl-bg);border:1px solid var(--bl-pale);border-radius:var(--radius-sm)}
+.poo .t{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--bl-steel);margin-bottom:8px}
+.poo ul{list-style:none}
+.poo li{font-size:12px;padding:3px 0 3px 14px;position:relative;color:var(--bl-slate)}
+.poo li:before{content:"·";position:absolute;left:2px;color:var(--bl-silver);font-weight:800}
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:11.5px;color:var(--bl-steel)}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:8px;height:8px;border-radius:50%;display:block}
+
+.notes{font-size:12px;color:var(--bl-steel);line-height:1.75}
+.notes b{color:var(--bl-navy)}
+.notes ul{list-style:none;margin-top:8px}
+.notes li{padding:4px 0 4px 16px;position:relative}
+.notes li:before{content:"•";position:absolute;left:2px;color:var(--bl-silver)}
+
+@media(max-width:900px){
+  .amtpanel,.closing-grid,.locctrl{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  h1.page{font-size:27px}
+  .amtpanel{padding:20px 18px}
+  .amtpanel .numbox{width:150px;font-size:20px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 352.47 153.57" role="img" aria-label="BusinessLoans.com"><defs><style>.cls-1{fill:#002f68}.cls-2{fill:#00cd67}.cls-3{fill:#00cdef}.cls-4{fill:#60aff0}</style></defs><g><path class="cls-1" d="M22.920,31.64H16.77V42.82h6.15A11.74,11.74,0,1,1,11.18,54.56h0V25.81a10,10,0,0,0-10-10H0V54.56H0A22.92,22.92,0,1,0,22.92,31.64Z"/><path class="cls-2" d="M18,26.05H16.77V24.87a10,10,0,0,1,10-10H28v1.18A10,10,0,0,1,18,26.05Z"/><path class="cls-3" d="M14,0l-.83.83a10,10,0,0,0,0,14.150l.83.83.84-.83a10,10,0,0,0,0-14.15L14,0Z"/><path class="cls-1" d="M92.24,77H81.32V72.84a15.36,15.36,0,0,1-11.18,4.64,14.47,14.47,0,0,1-10.58-4C56,69.91,55,65.7,55,60.8V32.16H66.18V59.25c0,6.11,3.87,8.17,7.4,8.17s7.48-2.06,7.48-8.17V32.16H92.24Z"/><path class="cls-1" d="M138.42,36.89l-6.88,7c-2.580-2.33-6.45-3-10.4-3-4.48,0-6.37,2.06-6.37,4.3s1.29,3.52,4.65,3.87l7,.68c8.86.86,13.33,5.51,13.33,13.16,0,9.890-8.43,14.62-19,14.62-7.05,0-13.33-.77-19.09-6.45L109,63.72c3.61,3.7,8.51,4.22,11.95,4.22,3.87,0,7.92-1.29,7.92-4.65,0-2.23-1.12-3.78-4.73-4.13l-7.06-.68C109,57.7,104,54.18,104,45.92c0-9.37,8.17-14.28,17.29-14.28C128.36,31.64,134.12,32.93,138.42,36.89Z"/><path class="cls-1" d="M161.73,24.51H150.29V15.39h11.44ZM161.64,77H150.46V33.45h11.18Z"/><path class="cls-1" d="M208.08,35.6c3.61,3.7,4.56,7.83,4.56,12.73V77H201.46V49.88c0-6.11-3.79-8.17-7.4-8.17s-7.48,2.06-7.48,8.17V77H175.4V32.16h10.92v4.13a15.33,15.33,0,0,1,11.18-4.65C202,31.64,205.59,33,208.08,35.6Z"/><path class="cls-1" d="M262.78,53.32v4.73h-28c0,5.84,3.44,10,9.8,10,4.91,0,7.31-1.46,10.070-4.21l6.88,6.62c-4.56,4.64-9,7-17,7-10.67,0-20.73-4.81-20.73-23,0-14.62,7.91-22.88,19.52-22.88C255.72,31.64,262.78,40.59,262.78,53.32Zm-27.09-7.74a10.890,10.890,0,0,0-.95,4.81h16.94a10.890,10.890,0,0,0-.94-4.81,8.41,8.41,0,0,0-15.05,0Z"/><path class="cls-1" d="M306.72,36.89l-6.88,7c-2.58-2.33-6.45-3-10.4-3-4.48,0-6.37,2.06-6.37,4.3s1.29,3.52,4.65,3.87l7,.68c8.86.86,13.33,5.51,13.33,13.16,0,9.89-8.43,14.62-19,14.62-7,0-13.33-.77-19.09-6.45l7.31-7.31c3.61,3.7,8.51,4.22,11.95,4.22,3.87,0,7.92-1.29,7.92-4.65,0-2.23-1.12-3.78-4.73-4.13l-7.06-.68c-8.08-.78-13.07-4.3-13.07-12.56,0-9.37,8.17-14.28,17.29-14.28C296.66,31.64,302.42,32.93,306.72,36.89Z"/><path class="cls-1" d="M351.1,36.89l-6.88,7c-2.58-2.33-6.45-3-10.41-3-4.47,0-6.36,2.06-6.36,4.3s1.29,3.52,4.64,3.87l7.05.68c8.86.86,13.33,5.51,13.33,13.16,0,9.89-8.43,14.62-19,14.62-7.06,0-13.33-.77-19.09-6.45l7.3-7.31c3.62,3.7,8.52,4.22,12,4.22,3.87,0,7.91-1.29,7.91-4.65,0-2.23-1.12-3.78-4.73-4.13l-7.050-.68c-8.090-.78-13.070-4.3-13.070-12.56,0-9.37,8.17-14.28,17.28-14.28C341,31.64,346.8,32.93,351.1,36.89Z"/><path class="cls-4" d="M24.73,139.55c0,2.66,1.12,4,4,4H33v9.46H26.62c-9.2,0-13.07-6.36-13.07-12.81V91.82H24.73Z"/><path class="cls-4" d="M73.32,148.06c-2.84,2.93-7.31,5.51-13.93,5.51s-11-2.58-13.84-5.51c-4-4.3-5.08-9.37-5.08-17.46s1-13.07,5.08-17.37c2.83-2.92,7.22-5.5,13.84-5.5s11.09,2.49,13.93,5.5c4,4.3,5.08,9.29,5.08,17.37S77.45,143.85,73.32,148.06Zm-8.68-28.29a7.07,7.07,0,0,0-5.25-2,7,7,0,0,0-5.16,2c-2.32,2.24-2.58,6.28-2.58,10.83s.26,8.690,2.58,10.93a7,7,0,0,0,5.16,2,7.07,7.07,0,0,0,5.25-2c2.32-2.24,2.58-6.28,2.58-10.93S67,122,64.64,119.77Z"/><path class="cls-4" d="M124.23,123.55v29.5H113.31v-3.87c-3,3-5.84,4.3-11,4.3s-8.86-1.38-11.44-4a14.33,14.33,0,0,1-3.7-10.06c0-7.13,4.9-13,15.48-13h10.4v-2.24c0-4.9-2.4-7-8.34-7-4,0-6.19,1.12-8.6,3.87l-7-7c4.39-4.81,8.6-6.36,16.08-6.36C117.78,107.73,124.23,113.06,124.23,123.55Zm-19.69,10.58c-4.47,0-6.62,1.81-6.62,5.16,0,3.1,2.15,5.07,6.79,5.07,2.76,0,4.73-.34,6.62-2.15,1.29-1.11,1.72-2.83,1.72-5.67v-2.41Z"/><path class="cls-4" d="M170.24,111.69c3.62,3.69,4.56,7.82,4.56,12.72v28.64H163.62V126c0-6.1-3.78-8.17-7.39-8.17s-7.49,2.07-7.49,8.17v27.09H137.56v-44.8h10.93v4.12a15.34,15.34,0,0,1,11.18-4.64C164.14,107.73,167.75,109.11,170.24,111.69Z"/><path class="cls-4" d="M220.47,113l-6.88,7c-2.58-2.32-6.45-3-10.41-3-4.47,0-6.36,2.07-6.36,4.3s1.29,3.53,4.64,3.87l7,.69c8.86.86,13.33,5.5,13.33,13.16,0,9.89-8.42,14.62-19,14.62-7.05,0-13.33-.78-19.09-6.45l7.31-7.31c3.61,3.69,8.51,4.21,11.95,4.21,3.87,0,7.91-1.29,7.91-4.64,0-2.24-1.12-3.79-4.73-4.13l-7.05-.69c-8.08-.77-13.07-4.3-13.07-12.55,0-9.38,8.17-14.28,17.28-14.28C210.41,107.73,216.17,109,220.47,113Z"/></g></svg>
+      <div class="divider"></div>
+      <div class="lender">Rapid Finance<small>Term loan · Revenue MCA · Line of credit</small></div>
+    </div>
+  </div>
+
+  <h1 class="page">Broker Pricing Calculator</h1>
+  <div class="sub"><b>SIS International Research Inc</b> &nbsp;·&nbsp; New York &nbsp;·&nbsp; term loan weekly (Mon.), MCA daily, line of credit weekly (Mon.)</div>
+  <div class="validline">Issued at 8.00 points · $0 closing cost · minimum funding $50,001 · quote inputs good through Dec 21, 2026, then Rapid refreshes the data and offers can change</div>
+
+  <div class="amtpanel">
+    <div>
+      <div class="block">
+        <div class="lbl">Funding amount · term loan and MCA</div>
+        <div class="row">
+          <input id="amtR" type="range" min="50001" max="250000" step="1" />
+          <input class="numbox" id="amtN" type="text" inputmode="numeric" />
+        </div>
+        <div class="presets" id="amtPresets">
+          <button data-a="250000">$250,000</button>
+          <button data-a="200000">$200,000</button>
+          <button data-a="150000">$150,000</button>
+          <button data-a="100000">$100,000</button>
+          <button data-a="50001">$50,001</button>
+        </div>
+        <div class="hint">Each term caps at its own approved amount (only 15 and 12 months go to $250,000).</div>
+      </div>
+      <div class="block">
+        <div class="lbl">Commission points · term loan and MCA</div>
+        <div class="row">
+          <input id="ptsR" type="range" min="0" max="8" step="0.25" />
+          <input class="numbox" id="ptsN" type="text" inputmode="decimal" />
+        </div>
+        <div class="presets" id="ptsPresets">
+          <button data-p="8">8.00 as issued</button>
+          <button data-p="6">6.00</button>
+          <button data-p="5">5.00</button>
+          <button data-p="4">4.00</button>
+          <button data-p="0">0.00 buy</button>
+        </div>
+        <div class="hint">1 point = <b>0.01</b> on the factor. The MCA carries the same points as the term loan.</div>
+      </div>
+    </div>
+    <div>
+      <div class="lbl">Payoffs · must net 30% after both</div>
+      <div class="paybox">
+        <div class="prow"><label for="lendrN">Lendr payoff</label><input class="numbox sm" id="lendrN" type="text" inputmode="numeric" placeholder="$0" /></div>
+        <div class="prow"><label for="foraN">Fora Financial payoff</label><input class="numbox sm" id="foraN" type="text" inputmode="numeric" placeholder="$0" /></div>
+        <div class="result" id="payResult"></div>
+        <button class="setbtn" id="setMin" hidden>Set funding to this amount</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dlgroup">
+    <button class="btn btn-outline" id="dlPdf">Download as PDF</button>
+  </div>
+
+  <!-- ─────────────────────────────  TERM LOAN  ───────────────────────────── -->
+  <div class="lendhead">
+    <h2>Term Loan</h2>
+    <span class="tag">Weekly (Mon.) · $0 closing cost · pays off Lendr + Fora</span>
+  </div>
+  <div class="tablecard">
+    <div class="tablehead">
+      <div class="tier-note">
+        Each term has its <b>own approved amount</b>; a row shows <b>cap</b> when the funding amount is above it.
+        Early payoff is Rapid's amendment, added to the contract package automatically: repay in full inside the window
+        and <b>20% of the fixed fee</b> is discounted (4 to 6 mo: 2 calendar months · 8 to 9 mo: 3 · 10 to 12 mo: 4 · 15 mo: 5).
+      </div>
+    </div>
+    <div class="tablescroll">
+      <table><thead><tr id="tThr"></tr></thead><tbody id="tTb"></tbody></table>
+    </div>
+    <div class="foot" id="tFoot"></div>
+  </div>
+
+  <!-- ─────────────────────────────  MCA  ───────────────────────────── -->
+  <div class="lendhead">
+    <h2>Revenue MCA</h2>
+    <span class="tag">Daily · % of total business revenue · pays off Lendr + Fora</span>
+  </div>
+  <div class="tablecard">
+    <div class="tablehead">
+      <div class="tier-note">
+        Payments are a set <b>percentage of total business revenue</b>, drawn automatically from the business bank account, so the
+        daily payment and the term are <b>estimates</b>. Same factors and same points as the term loan; amounts run slightly lower
+        on 10 months and under.
+      </div>
+    </div>
+    <div class="tablescroll">
+      <table><thead><tr id="mThr"></tr></thead><tbody id="mTb"></tbody></table>
+    </div>
+    <div class="foot" id="mFoot"></div>
+  </div>
+
+  <!-- ─────────────────────────────  LOC  ───────────────────────────── -->
+  <div class="lendhead">
+    <h2>Line of Credit</h2>
+    <span class="tag">$55,000 limit · 12 months · weekly (Mon.) · Preferred</span>
+  </div>
+  <div class="tablecard">
+    <div class="tablehead" style="padding-bottom:6px">
+      <div class="callout green" style="margin-bottom:6px">
+        <div class="ic">✓</div>
+        <div class="tx"><b>Lendr and Fora stay in place on the line of credit.</b> No payoffs, so the net 30% test does not apply. Minimum first draw <b>$50,001</b>, up to the full $55,000 limit.</div>
+      </div>
+    </div>
+    <div class="locwrap">
+      <div class="locctrl">
+        <div>
+          <div class="lbl">First draw</div>
+          <div class="row">
+            <input id="drawR" type="range" min="50001" max="55000" step="1" />
+            <input class="numbox" id="drawN" type="text" inputmode="numeric" />
+          </div>
+          <div class="presets" id="drawPresets">
+            <button data-d="55000">$55,000 full line</button>
+            <button data-d="50001">$50,001 minimum</button>
+          </div>
+          <div class="hint">The 4% draw fee is added to the balance, so the client receives the full draw.</div>
+        </div>
+        <div class="stats" id="locStats"></div>
+      </div>
+    </div>
+    <div class="foot" id="lFoot"></div>
+  </div>
+
+  <!-- ─────────────────────────────  STIPS  ───────────────────────────── -->
+  <div class="panel">
+    <h2 class="tight">Closing stipulations</h2>
+    <div class="closing-grid">
+      <div>
+        <h3>Term loan or MCA</h3>
+        <ul>
+          <li class="got"><b>Bank statements, Sep, Oct and Nov 2026</b><small>Received</small></li>
+          <li class="got"><b>Second account statements, Sep and Oct 2026</b><small>Received</small></li>
+          <li class="req"><b>Driver's License</b></li>
+          <li class="req"><b>Financing payoff: Lendr</b><small>Client must net 30% after Lendr and Fora</small></li>
+          <li class="req"><b>Financing payoff: Fora Financial</b></li>
+          <li class="req"><b>Voided Check</b></li>
+        </ul>
+        <div class="poo">
+          <div class="t">Rapid's larger-amount stip set also adds</div>
+          <ul><li>Bank Transaction History</li></ul>
+        </div>
+      </div>
+      <div>
+        <h3>Line of credit</h3>
+        <ul>
+          <li class="got"><b>Bank statements, Sep, Oct and Nov 2026</b><small>Received</small></li>
+          <li class="got"><b>Second account statements, Sep and Oct 2026</b><small>Received</small></li>
+          <li class="req"><b>Driver's License</b></li>
+          <li class="req"><b>Voided Check</b></li>
+          <li class="none"><b>No payoffs</b><small>Lendr and Fora stay in place</small></li>
+        </ul>
+        <div class="poo">
+          <div class="t">Contracts (all products)</div>
+          <ul>
+            <li>Loan and Security Agreement</li>
+            <li>LSA ACH Authorization</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--bl-gold)"></i> Still required</span>
+      <span><i style="background:var(--bl-green)"></i> Received / none needed</span>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 class="tight">Notes</h2>
+    <div class="notes">
+      <ul>
+        <li><b>Factor</b> is the total-cost multiple: payback = amount × factor. Rapid issued every row at 8.00 points, so <b>buy = quoted factor − 0.08</b> and each point moves the factor 0.01. Closing cost is $0, so the client nets the full amount before payoffs.</li>
+        <li><b>Weekly payment</b> = payback ÷ number of payments, rounded to the cent. All seven term rows tie to Rapid's quote at 8 points.</li>
+        <li><b>Net 30%:</b> Lendr and Fora are paid off out of the term loan or MCA proceeds, and the client still has to net at least 30% of the funded amount. So the two payoffs together can be no more than 70% of the funding amount, and the minimum funding is payoffs ÷ 0.70.</li>
+        <li><b>MCA:</b> the holdback % is Rapid's quote. The estimated daily payment ties to Rapid at 8 points and scales with the payback at other points or amounts; Rapid sets the final % on the re-quote. No early payoff amendment is published for the MCA.</li>
+        <li><b>Line of credit:</b> balance = draw + 4% draw fee; payment = that balance amortized over 52 weekly payments at the 1.29% weekly balance fee ($55,000 draw ties to Rapid's $1,516.70). Commission is a flat 4% of the draw with no points to move.</li>
+        <li>All offers are subject to Rapid's final underwriting and the stipulations above.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   SIS INTERNATIONAL RESEARCH INC · Rapid Finance quote 11/30/2026
+   Issued at 8.00 pts, $0 closing, weekly Mon., min funding $50,001,
+   inputs refresh after 12/21/2026.
+
+   TERM LOAN (ties to the portal at 8 pts, payment = round2(payback / n)):
+     15mo 250,000 1.50 65 5,769.23 · 12mo 250,000 1.42 52 6,826.92
+     10mo 221,000 1.39 43 7,143.95 ·  9mo 203,000 1.36 39 7,078.97
+      8mo 186,000 1.32 35 7,014.86 ·  6mo 144,000 1.28 26 7,089.23
+      4mo  99,000 1.24 17 7,221.18
+     Early payment amendment: payoff = amount + 0.80 × fixed fee inside the window.
+
+   REVENUE MCA (same factors, same 8 pts per Larry; own amounts):
+     15mo 250,000 9% 1,226.62/day · 12mo 250,000 10% 1,361.64
+     10mo 220,200 11% 1,498.28 · 9mo 202,600 11% 1,500.97
+      8mo 185,500 11% 1,496.95 · 6mo 143,500 11% 1,495.06 · 4mo 98,700 11% 1,503.00
+     Est. daily = quoted daily × payback / quoted payback (exact at the quote).
+
+   NET 30%: client must net >= 30% after Lendr + Fora are paid off
+     → payoffs <= 0.70 × amount → min funding = payoffs / 0.70.
+
+   LOC: $55,000 limit, 12 mo, weekly Mon., balance fee 1.29%/wk, draw fee 4%
+     financed, 52 pmts, comm 4% of draw. Min first draw $50,001 (Larry).
+     $55,000 → balance 57,200 → $1,516.70. Leaves Lendr + Fora in place.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+var AMT_MIN=50001, AMT_MAX=250000, QUOTED_PTS=8, NET_MIN=0.30;
+
+var TERM=[
+  {m:15, cap:250000, q:1.50, n:65, win:5},
+  {m:12, cap:250000, q:1.42, n:52, win:4},
+  {m:10, cap:221000, q:1.39, n:43, win:4},
+  {m:9,  cap:203000, q:1.36, n:39, win:3},
+  {m:8,  cap:186000, q:1.32, n:35, win:3},
+  {m:6,  cap:144000, q:1.28, n:26, win:2},
+  {m:4,  cap:99000,  q:1.24, n:17, win:2}
+];
+var MCA=[
+  {m:15, cap:250000, q:1.50, pct:9,  dq:1226.62},
+  {m:12, cap:250000, q:1.42, pct:10, dq:1361.64},
+  {m:10, cap:220200, q:1.39, pct:11, dq:1498.28},
+  {m:9,  cap:202600, q:1.36, pct:11, dq:1500.97},
+  {m:8,  cap:185500, q:1.32, pct:11, dq:1496.95},
+  {m:6,  cap:143500, q:1.28, pct:11, dq:1495.06},
+  {m:4,  cap:98700,  q:1.24, pct:11, dq:1503.00}
+];
+var LOC={limit:55000, minDraw:50001, i:0.0129, n:52, drawFee:0.04, comm:0.04};
+
+var KEY='sis_rapid_v1';
+var state={amt:250000, pts:8, lendr:0, fora:0, draw:55000};
+try{ var s=JSON.parse(localStorage.getItem(KEY)||'null'); if(s){ for(var k in state) if(typeof s[k]==='number') state[k]=s[k]; } }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+function round2(x){ return Math.round((x+Number.EPSILON)*100)/100; }
+function round4(x){ return Math.round((x+Number.EPSILON)*10000)/10000; }
+function money(x,dp){ if(dp===undefined) dp=2;
+  return (x<0?'-':'')+'$'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp}); }
+function money0(x){ return money(x, Math.abs(x%1)<0.005?0:2); }
+function fct(f){ return f.toFixed(2); }
+function pts(p){ return p.toFixed(2); }
+function num(v){ return parseFloat(String(v).replace(/[^0-9.]/g,''))||0; }
+
+TERM.forEach(function(t){ t.buy=round4(t.q-QUOTED_PTS/100); });
+MCA.forEach(function(t){ t.buy=round4(t.q-QUOTED_PTS/100); t.qpb=round2(t.cap*t.q); });
+
+function payoffs(){ return round2(state.lendr+state.fora); }
+function netTest(amt){
+  var p=payoffs(), net=round2(amt-p);
+  return {pay:p, maxPay:round2(amt*(1-NET_MIN)), net:net, pct:amt?net/amt:0,
+          ok: p>0 ? net >= round2(amt*NET_MIN) : null, short: round2(amt*NET_MIN - net)};
+}
+function minFunding(){ var p=payoffs(); return p>0 ? Math.ceil(round2(p/(1-NET_MIN))) : 0; }
+
+function tModel(t){
+  var amt=Math.min(state.amt,t.cap), factor=round4(t.buy+state.pts/100);
+  var payback=round2(amt*factor), fee=round2(payback-amt);
+  return {m:t.m, amt:amt, capped:state.amt>t.cap, cap:t.cap, buy:t.buy, factor:factor, n:t.n,
+          payback:payback, pay:round2(payback/t.n), fee:fee, comm:round2(amt*state.pts/100),
+          disc:round2(0.20*fee), payoff:round2(amt+0.80*fee), win:t.win, nt:netTest(amt)};
+}
+function mModel(t){
+  var amt=Math.min(state.amt,t.cap), factor=round4(t.buy+state.pts/100);
+  var payback=round2(amt*factor);
+  return {m:t.m, amt:amt, capped:state.amt>t.cap, cap:t.cap, buy:t.buy, factor:factor, pct:t.pct,
+          payback:payback, daily:round2(t.dq*payback/t.qpb), fee:round2(payback-amt),
+          comm:round2(amt*state.pts/100), nt:netTest(amt)};
+}
+function lModel(){
+  var d=state.draw, fee=round2(d*LOC.drawFee), bal=round2(d+fee);
+  var pay=round2(bal*LOC.i/(1-Math.pow(1+LOC.i,-LOC.n))), total=round2(pay*LOC.n);
+  return {draw:d, fee:fee, bal:bal, pay:pay, total:total, cost:round2(total-d), comm:round2(d*LOC.comm)};
+}
+
+/* ── controls ─────────────────────────────────────────────────────────────── */
+function $(id){ return document.getElementById(id); }
+var amtR=$('amtR'), amtN=$('amtN'), ptsR=$('ptsR'), ptsN=$('ptsN'),
+    lendrN=$('lendrN'), foraN=$('foraN'), drawR=$('drawR'), drawN=$('drawN');
+
+function clampAmt(v){ return Math.min(AMT_MAX, Math.max(AMT_MIN, Math.round(v))); }
+function clampDraw(v){ return Math.min(LOC.limit, Math.max(LOC.minDraw, Math.round(v))); }
+
+amtR.oninput=function(){ state.amt=clampAmt(parseInt(amtR.value,10)); render(); };
+amtN.onchange=function(){ state.amt=clampAmt(num(amtN.value)); render(); };
+$('amtPresets').addEventListener('click',function(e){ var b=e.target.closest('button[data-a]'); if(!b) return;
+  state.amt=parseInt(b.dataset.a,10); render(); });
+
+ptsR.oninput=function(){ state.pts=parseFloat(ptsR.value); render(); };
+ptsN.onchange=function(){ var v=num(ptsN.value); state.pts=Math.min(8,Math.max(0,Math.round(v*4)/4)); render(); };
+$('ptsPresets').addEventListener('click',function(e){ var b=e.target.closest('button[data-p]'); if(!b) return;
+  state.pts=parseFloat(b.dataset.p); render(); });
+
+lendrN.oninput=function(){ state.lendr=round2(num(lendrN.value)); render(); };
+foraN.oninput=function(){ state.fora=round2(num(foraN.value)); render(); };
+lendrN.onchange=foraN.onchange=function(){ render(true); };
+$('setMin').onclick=function(){ var mf=minFunding(); if(mf){ state.amt=clampAmt(mf); render(); } };
+
+drawR.oninput=function(){ state.draw=clampDraw(parseInt(drawR.value,10)); render(); };
+drawN.onchange=function(){ state.draw=clampDraw(num(drawN.value)); render(); };
+$('drawPresets').addEventListener('click',function(e){ var b=e.target.closest('button[data-d]'); if(!b) return;
+  state.draw=parseInt(b.dataset.d,10); render(); });
+
+/* ── table helpers ────────────────────────────────────────────────────────── */
+function head(trId, cols){
+  var thr=$(trId); thr.innerHTML='';
+  cols.forEach(function(c){
+    var th=document.createElement('th'); th.textContent=c.t;
+    if(c.n){ var sp=document.createElement('span'); sp.className='thnote'; sp.textContent=c.n; th.appendChild(sp); }
+    if(c.b) th.className='broker';
+    thr.appendChild(th);
+  });
+}
+function body(tbId, rows){
+  var tb=$(tbId); tb.innerHTML='';
+  rows.forEach(function(cells){
+    var tr=document.createElement('tr');
+    cells.forEach(function(c){
+      var td=document.createElement('td');
+      if(c.h!==undefined) td.innerHTML=c.h; else td.textContent=c.t;
+      if(c.c) td.className=c.c;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+}
+function amtCell(r){ return {h:money(r.amt,0)+(r.capped?' <span class="pill">cap</span>':'')}; }
+function netCell(nt){
+  if(nt.ok===null) return {h:'<span class="muted">enter payoffs</span><span class="sml">payoffs up to '+money0(nt.maxPay)+'</span>'};
+  if(nt.ok) return {h:money0(nt.net)+' <span class="pill ok">'+(nt.pct*100).toFixed(1)+'%</span><span class="sml">clears net 30%</span>'};
+  return {h:money0(nt.net)+' <span class="pill bad">'+(nt.pct*100).toFixed(1)+'%</span><span class="sml">short '+money0(nt.short)+' of net 30%</span>', c:'badcell'};
+}
+function setVal(el,v){ if(document.activeElement!==el) el.value=v; }
+
+/* ── render ───────────────────────────────────────────────────────────────── */
+function render(fmtPayoffs){
+  amtR.value=state.amt; setVal(amtN, money(state.amt,0));
+  ptsR.value=state.pts; setVal(ptsN, pts(state.pts));
+  drawR.value=state.draw; setVal(drawN, money(state.draw,0));
+  if(fmtPayoffs || document.activeElement!==lendrN) lendrN.value=state.lendr?money0(state.lendr):'';
+  if(fmtPayoffs || document.activeElement!==foraN)  foraN.value =state.fora ?money0(state.fora):'';
+  [['amtPresets','a',state.amt],['ptsPresets','p',state.pts],['drawPresets','d',state.draw]].forEach(function(g){
+    Array.prototype.forEach.call($(g[0]).children,function(b){ b.className=(parseFloat(b.dataset[g[1]])===g[2])?'on':''; });
+  });
+
+  /* payoff box */
+  var p=payoffs(), mf=minFunding(), res=$('payResult'), sb=$('setMin');
+  if(!p){
+    res.innerHTML='Enter the Lendr and Fora payoff balances. The client has to net at least <b>30%</b> of the funded amount after both are paid, so together they can be no more than <b>70%</b> of the funding amount.';
+    sb.hidden=true;
+  } else {
+    var html='Combined payoffs <b>'+money0(p)+'</b>. Minimum funding for the client to net 30%:'
+      +'<span class="big">'+money(mf,0)+'</span>';
+    if(mf>AMT_MAX){
+      html+='<span class="warn">Above Rapid’s $250,000 max: no term loan or MCA clears net 30% at these payoffs. The line of credit leaves them in place.</span>';
+      sb.hidden=true;
+    } else {
+      var tq=TERM.filter(function(t){ return t.cap>=mf; }).map(function(t){ return t.m; });
+      var mq=MCA.filter(function(t){ return t.cap>=mf; }).map(function(t){ return t.m; });
+      html+='Term loan clears on <b>'+tq.join(', ')+' mo</b>'+(mq.length?' · MCA on <b>'+mq.join(', ')+' mo</b>':' · no MCA term reaches it')+'.';
+      if(state.amt<mf) html+='<br><span class="warn">The current funding amount ('+money(state.amt,0)+') is below it.</span>';
+      else html+='<br><span class="good">Current funding amount clears it on every term not capped below it.</span>';
+      sb.hidden = state.amt===Math.max(mf,AMT_MIN);
+      sb.textContent='Set funding to '+money(Math.max(mf,AMT_MIN),0);
+    }
+    res.innerHTML=html;
+  }
+
+  /* TERM */
+  head('tThr',[{t:'Term'},{t:'Amount'},{t:'Factor'},{t:'Weekly Payment'},{t:'Payments'},
+    {t:'Total Payback', n:'if not repaid early'},{t:'Cost of Capital'},{t:'Early Payoff', n:'20% off the fixed fee'},
+    {t:'Net After Payoffs', n:'Lendr + Fora · min 30%'},
+    {t:'Buy', b:true},{t:'Points', b:true},{t:'Commission', b:true}]);
+  body('tTb', TERM.map(function(t){ var r=tModel(t);
+    return [ {t:r.m+' months'}, amtCell(r), {t:fct(r.factor), c:'factor'}, {t:money(r.pay), c:'pay'},
+      {t:String(r.n)}, {t:money0(r.payback)}, {t:money0(r.fee)},
+      {h:money0(r.payoff)+'<span class="sml">saves '+money0(r.disc)+' · within '+r.win+' mo</span>'},
+      netCell(r.nt), {t:fct(r.buy), c:'bro'}, {t:pts(state.pts), c:'bro'}, {t:money0(r.comm), c:'bro'} ];
+  }));
+  $('tFoot').innerHTML='Rapid Finance term loan · weekly ACH, Mondays · closing cost $0.00 · minimum funding $50,001 · priced at <b>'
+    +pts(state.pts)+' points</b>. Approved amounts: 15 and 12 mo $250,000 · 10 mo $221,000 · 9 mo $203,000 · 8 mo $186,000 · 6 mo $144,000 · 4 mo $99,000.';
+
+  /* MCA */
+  head('mThr',[{t:'Est. Term'},{t:'Amount'},{t:'Factor'},{t:'Holdback', n:'% of revenue, quoted'},
+    {t:'Est. Daily Payment'},{t:'Total Payback'},{t:'Cost of Capital'},
+    {t:'Net After Payoffs', n:'Lendr + Fora · min 30%'},
+    {t:'Buy', b:true},{t:'Points', b:true},{t:'Commission', b:true}]);
+  body('mTb', MCA.map(function(t){ var r=mModel(t);
+    return [ {t:r.m+' months'}, amtCell(r), {t:fct(r.factor), c:'factor'}, {t:r.pct+'%'},
+      {t:money(r.daily), c:'pay'}, {t:money0(r.payback)}, {t:money0(r.fee)}, netCell(r.nt),
+      {t:fct(r.buy), c:'bro'}, {t:pts(state.pts), c:'bro'}, {t:money0(r.comm), c:'bro'} ];
+  }));
+  $('mFoot').innerHTML='Rapid Finance Revenue MCA · daily debits from the business bank account · closing cost $0.00 · priced at <b>'
+    +pts(state.pts)+' points</b>, same as the term loan. Approved amounts: 15 and 12 mo $250,000 · 10 mo $220,200 · 9 mo $202,600 · 8 mo $185,500 · 6 mo $143,500 · 4 mo $98,700.';
+
+  /* LOC */
+  var l=lModel();
+  $('locStats').innerHTML=[
+    ['Client receives', money(l.draw,0), 'full draw, nothing netted', 'hl'],
+    ['Draw fee 4%', money0(l.fee), 'added to the balance', ''],
+    ['Balance', money0(l.bal), 'draw + draw fee', ''],
+    ['Weekly payment', money(l.pay), '52 payments, Mondays', 'hl'],
+    ['Total of payments', money0(l.total), 'if the draw runs full term', ''],
+    ['Cost of the draw', money0(l.cost), 'over 12 months', ''],
+    ['Balance fee', '1.29%', 'per week', ''],
+    ['Commission 4%', money0(l.comm), 'of the draw, fixed', 'bro']
+  ].map(function(s){ return '<div class="stat '+s[3]+'"><div class="n">'+s[0]+'</div><div class="v">'+s[1]+'</div><div class="s">'+s[2]+'</div></div>'; }).join('');
+  $('lFoot').innerHTML='Rapid Finance line of credit · $55,000 credit limit · LOC Preferred, 12 months · weekly ACH, Mondays · first payment at least 7 calendar days after funding. '
+    +'Draw between <b>$50,001</b> and <b>$55,000</b>. Lendr and Fora stay in place.';
+
+  save();
+}
+
+/* ── PDF ──────────────────────────────────────────────────────────────────── */
+$('dlPdf').onclick=function(){
+  var jsPDF=window.jspdf.jsPDF, doc=new jsPDF({unit:'pt',format:'letter',orientation:'landscape'});
+  var NAVY=[0,47,104], STEEL=[106,115,154];
+  var W={styles:{font:'helvetica',fontSize:8.5,cellPadding:5,textColor:[72,82,130]},
+         headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold',fontSize:8},
+         alternateRowStyles:{fillColor:[251,251,253]},
+         columnStyles:{0:{halign:'left',fontStyle:'bold',textColor:NAVY}},
+         margin:{left:36,right:36},
+         didParseCell:function(d){ if(d.column.index>0) d.cell.styles.halign='right'; }};
+  function netTxt(nt){ return nt.ok===null ? 'payoffs to '+money0(nt.maxPay) : money0(nt.net)+' ('+(nt.pct*100).toFixed(1)+'%'+(nt.ok?'':' SHORT')+')'; }
+  function h(t,y){ doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor.apply(doc,NAVY); doc.text(t,36,y); }
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor.apply(doc,NAVY);
+  doc.text('SIS International Research Inc  ·  Rapid Finance', 36, 46);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor.apply(doc,STEEL);
+  var p=payoffs(), mf=minFunding();
+  doc.text('Funding amount '+money(state.amt,0)+'   ·   '+pts(state.pts)+' points (term loan and MCA)   ·   $0 closing cost   ·   quote inputs good through Dec 21, 2026', 36, 62);
+  doc.text(p ? ('Payoffs: Lendr '+money0(state.lendr)+' + Fora '+money0(state.fora)+' = '+money0(p)+'   ·   must net 30% after both   ·   minimum funding '+money(mf,0))
+             : 'Lendr and Fora must be paid off and the client must net 30% after both: payoffs can total up to 70% of the funding amount.', 36, 75);
+
+  h('Term loan · weekly (Mon.)', 98);
+  doc.autoTable(Object.assign({}, W, {startY:105,
+    head:[['Term','Amount','Factor','Weekly Pmt','Pmts','Total Payback','Cost','Early Payoff','Net After Payoffs','Buy','Pts','Commission']],
+    body:TERM.map(function(t){ var r=tModel(t);
+      return [r.m+' mo', money(r.amt,0)+(r.capped?' (cap)':''), fct(r.factor), money(r.pay), String(r.n), money0(r.payback),
+              money0(r.fee), money0(r.payoff)+' (in '+r.win+' mo)', netTxt(r.nt), fct(r.buy), pts(state.pts), money0(r.comm)]; })}));
+
+  var y=doc.lastAutoTable.finalY+22;
+  h('Revenue MCA · daily, % of total business revenue', y);
+  doc.autoTable(Object.assign({}, W, {startY:y+7,
+    head:[['Est. Term','Amount','Factor','Holdback','Est. Daily Pmt','Total Payback','Cost','Net After Payoffs','Buy','Pts','Commission']],
+    body:MCA.map(function(t){ var r=mModel(t);
+      return [r.m+' mo', money(r.amt,0)+(r.capped?' (cap)':''), fct(r.factor), r.pct+'%', money(r.daily), money0(r.payback),
+              money0(r.fee), netTxt(r.nt), fct(r.buy), pts(state.pts), money0(r.comm)]; })}));
+
+  doc.addPage();
+  h('Line of credit · $55,000 limit · 12 months · weekly (Mon.) · Lendr and Fora stay in place', 46);
+  var l=lModel();
+  doc.autoTable(Object.assign({}, W, {startY:54,
+    head:[['First Draw','Draw Fee 4%','Balance','Balance Fee','Weekly Pmt','Pmts','Total of Payments','Cost','Commission 4%']],
+    body:[[money(l.draw,0), money0(l.fee), money0(l.bal), '1.29% / wk', money(l.pay), '52', money0(l.total), money0(l.cost), money0(l.comm)]]}));
+
+  y=doc.lastAutoTable.finalY+24;
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc,STEEL);
+  [ 'Payback = amount x factor. Buy = quoted factor - 0.08 (issued at 8 points); 1 point = 0.01. Weekly payment = payback / payments, rounded to the cent.',
+    'Early payoff (term loan): Rapid amendment, repay in full inside the window and 20% of the fixed fee is discounted.',
+    'MCA: holdback % as quoted; estimated daily payment ties to Rapid at 8 points and scales with the payback. Rapid sets the final % on a re-quote.',
+    'Line of credit: 4% draw fee added to the balance, client receives the full draw. Minimum first draw $50,001. No payoffs on the line.',
+    'Stips, term loan or MCA: Driver\'s License, Voided Check, Lendr payoff, Fora Financial payoff (net 30% after both). Larger-amount set adds Bank Transaction History.',
+    'Stips, line of credit: Driver\'s License, Voided Check. Bank statements Sep to Nov 2026 received. Contracts: Loan and Security Agreement, LSA ACH Authorization.',
+    'All offers subject to Rapid Finance final underwriting. Quote inputs refresh after December 21, 2026 and offers can change.'
+  ].forEach(function(t,i){ doc.text(t,36,y+i*13); });
+
+  doc.save('SIS-International-Rapid-'+money(state.amt,0).replace(/[$,]/g,'')+'.pdf');
+};
+
+render();
+</script>
+</body>
+</html>
