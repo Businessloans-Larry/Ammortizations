@@ -189,7 +189,7 @@ tbody td .muted{color:var(--bl-silver)}
           <button data-a="100000">$100,000</button>
           <button data-a="50001">$50,001</button>
         </div>
-        <div class="hint">Each term caps at its own approved amount (only 15 and 12 months go to $250,000).</div>
+        <div class="hint">Both terms, term loan and MCA, are approved to <b>$250,000</b>.</div>
       </div>
       <div class="block">
         <div class="lbl">Commission points · term loan and MCA</div>
@@ -230,9 +230,9 @@ tbody td .muted{color:var(--bl-silver)}
   <div class="tablecard">
     <div class="tablehead">
       <div class="tier-note">
-        Each term has its <b>own approved amount</b>; a row shows <b>cap</b> when the funding amount is above it.
+        Approved to <b>$250,000</b> on both terms.
         Early payoff is Rapid's amendment, added to the contract package automatically: repay in full inside the window
-        and <b>20% of the fixed fee</b> is discounted (4 to 6 mo: 2 calendar months · 8 to 9 mo: 3 · 10 to 12 mo: 4 · 15 mo: 5).
+        and <b>20% of the fixed fee</b> is discounted (12 mo: within 4 calendar months · 15 mo: within 5).
       </div>
     </div>
     <div class="tablescroll">
@@ -250,8 +250,7 @@ tbody td .muted{color:var(--bl-silver)}
     <div class="tablehead">
       <div class="tier-note">
         Payments are a set <b>percentage of total business revenue</b>, drawn automatically from the business bank account, so the
-        daily payment and the term are <b>estimates</b>. Same factors and same points as the term loan; amounts run slightly lower
-        on 10 months and under.
+        daily payment and the term are <b>estimates</b>. Same factors, same points and same $250,000 as the term loan.
       </div>
     </div>
     <div class="tablescroll">
@@ -340,7 +339,7 @@ tbody td .muted{color:var(--bl-silver)}
     <div class="notes">
       <ul>
         <li><b>Factor</b> is the total-cost multiple: payback = amount × factor. Rapid issued every row at 8.00 points, so <b>buy = quoted factor − 0.08</b> and each point moves the factor 0.01. Closing cost is $0, so the client nets the full amount before payoffs.</li>
-        <li><b>Weekly payment</b> = payback ÷ number of payments, rounded to the cent. All seven term rows tie to Rapid's quote at 8 points.</li>
+        <li><b>Weekly payment</b> = payback ÷ number of payments, rounded to the cent. Both term rows tie to Rapid's quote at 8 points.</li>
         <li><b>Net 30%:</b> Lendr and Fora are paid off out of the term loan or MCA proceeds, and the client still has to net at least 30% of the funded amount. So the two payoffs together can be no more than 70% of the funding amount, and the minimum funding is payoffs ÷ 0.70.</li>
         <li><b>MCA:</b> the holdback % is Rapid's quote. The estimated daily payment ties to Rapid at 8 points and scales with the payback at other points or amounts; Rapid sets the final % on the re-quote. No early payoff amendment is published for the MCA.</li>
         <li><b>Line of credit:</b> balance = draw + 4% draw fee; payment = that balance amortized over 52 weekly payments at the 1.29% weekly balance fee ($55,000 draw ties to Rapid's $1,516.70). Commission is a flat 4% of the draw with no points to move.</li>
@@ -380,23 +379,14 @@ tbody td .muted{color:var(--bl-silver)}
 
 var AMT_MIN=50001, AMT_MAX=250000, QUOTED_PTS=8, NET_MIN=0.30;
 
+/* Only the $250,000 terms are shown (Larry 12/1): 10 mo and under were cut. */
 var TERM=[
   {m:15, cap:250000, q:1.50, n:65, win:5},
-  {m:12, cap:250000, q:1.42, n:52, win:4},
-  {m:10, cap:221000, q:1.39, n:43, win:4},
-  {m:9,  cap:203000, q:1.36, n:39, win:3},
-  {m:8,  cap:186000, q:1.32, n:35, win:3},
-  {m:6,  cap:144000, q:1.28, n:26, win:2},
-  {m:4,  cap:99000,  q:1.24, n:17, win:2}
+  {m:12, cap:250000, q:1.42, n:52, win:4}
 ];
 var MCA=[
   {m:15, cap:250000, q:1.50, pct:9,  dq:1226.62},
-  {m:12, cap:250000, q:1.42, pct:10, dq:1361.64},
-  {m:10, cap:220200, q:1.39, pct:11, dq:1498.28},
-  {m:9,  cap:202600, q:1.36, pct:11, dq:1500.97},
-  {m:8,  cap:185500, q:1.32, pct:11, dq:1496.95},
-  {m:6,  cap:143500, q:1.28, pct:11, dq:1495.06},
-  {m:4,  cap:98700,  q:1.24, pct:11, dq:1503.00}
+  {m:12, cap:250000, q:1.42, pct:10, dq:1361.64}
 ];
 var LOC={limit:55000, minDraw:50001, i:0.0129, n:52, drawFee:0.04, comm:0.04};
 
@@ -531,7 +521,7 @@ function render(fmtPayoffs){
       var mq=MCA.filter(function(t){ return t.cap>=mf; }).map(function(t){ return t.m; });
       html+='Term loan clears on <b>'+tq.join(', ')+' mo</b>'+(mq.length?' · MCA on <b>'+mq.join(', ')+' mo</b>':' · no MCA term reaches it')+'.';
       if(state.amt<mf) html+='<br><span class="warn">The current funding amount ('+money(state.amt,0)+') is below it.</span>';
-      else html+='<br><span class="good">Current funding amount clears it on every term not capped below it.</span>';
+      else html+='<br><span class="good">The current funding amount clears it.</span>';
       sb.hidden = state.amt===Math.max(mf,AMT_MIN);
       sb.textContent='Set funding to '+money(Math.max(mf,AMT_MIN),0);
     }
@@ -550,7 +540,7 @@ function render(fmtPayoffs){
       netCell(r.nt), {t:fct(r.buy), c:'bro'}, {t:pts(state.pts), c:'bro'}, {t:money0(r.comm), c:'bro'} ];
   }));
   $('tFoot').innerHTML='Rapid Finance term loan · weekly ACH, Mondays · closing cost $0.00 · minimum funding $50,001 · priced at <b>'
-    +pts(state.pts)+' points</b>. Approved amounts: 15 and 12 mo $250,000 · 10 mo $221,000 · 9 mo $203,000 · 8 mo $186,000 · 6 mo $144,000 · 4 mo $99,000.';
+    +pts(state.pts)+' points</b>. Approved to $250,000 on 15 and 12 months.';
 
   /* MCA */
   head('mThr',[{t:'Est. Term'},{t:'Amount'},{t:'Factor'},{t:'Holdback', n:'% of revenue, quoted'},
@@ -563,7 +553,7 @@ function render(fmtPayoffs){
       {t:fct(r.buy), c:'bro'}, {t:pts(state.pts), c:'bro'}, {t:money0(r.comm), c:'bro'} ];
   }));
   $('mFoot').innerHTML='Rapid Finance Revenue MCA · daily debits from the business bank account · closing cost $0.00 · priced at <b>'
-    +pts(state.pts)+' points</b>, same as the term loan. Approved amounts: 15 and 12 mo $250,000 · 10 mo $220,200 · 9 mo $202,600 · 8 mo $185,500 · 6 mo $143,500 · 4 mo $98,700.';
+    +pts(state.pts)+' points</b>, same as the term loan. Approved to $250,000 on 15 and 12 months.';
 
   /* LOC */
   var l=lModel();
