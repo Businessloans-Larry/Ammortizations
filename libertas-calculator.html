@@ -72,6 +72,12 @@ button{font-family:inherit}
 .typed input{width:100%;font-family:inherit;font-weight:800;font-size:15px;color:var(--bl-navy);border:1.5px solid var(--bl-line);border-radius:8px;padding:7px 9px;text-align:right;background:#fff}
 .typed input:focus{outline:none;border-color:var(--bl-green)}
 .typed .ask input{border-color:var(--bl-gold);background:#FFFBF0}
+.typed.three{grid-template-columns:1fr 1fr 1fr;gap:8px}
+.typed.three > div{display:flex;flex-direction:column;justify-content:flex-end}
+.typed.three input{font-size:14px;padding:7px 7px}
+.tstep{margin-top:11px;padding-top:10px;border-top:1px dashed var(--bl-line)}
+.ctl .lbl.sm{font-size:10px;letter-spacing:.07em;color:var(--bl-steel)}
+.ctl .valtx.sm{font-size:13px}
 .warn{font-size:11px;color:#B3261E;margin-top:7px;display:none}
 .gnote{font-size:11px;color:#5a3d00;background:#FFF8E8;border:1px solid var(--bl-gold);border-radius:7px;padding:7px 9px;margin-top:9px}
 .gnote b{color:#3d2900}
@@ -204,7 +210,6 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
     <div class="divider"></div>
     <div class="lender">Libertas Funding<small>Offer calculator · weekly term</small></div>
   </div>
-  <div class="tabs" id="tabs"></div>
 </div></header>
 
 <div class="app">
@@ -235,8 +240,9 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
 
     <div class="ctl buybox">
       <div class="top"><div class="lbl">Buy rate</div><div class="bigrate" id="buyBig">1.20</div></div>
-      <div class="typed">
+      <div class="typed three">
         <div><label for="fcrV">FCR on approval</label><input id="fcrV" type="text" inputmode="decimal" /></div>
+        <div><label for="fcrMV">For term (mo)</label><input id="fcrMV" type="text" inputmode="numeric" /></div>
         <div class="ask"><label for="maxV">Max points</label><input id="maxV" type="text" inputmode="decimal" /></div>
       </div>
       <div class="sub">Buy = the email's Funding Cost Ratio − its max points. Max is usually <b>12</b>, sometimes lower.</div>
@@ -248,6 +254,11 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       <input id="termR" type="range" min="3" max="24" step="1" />
       <div class="range"><span>3 mo</span><span>24 mo</span></div>
       <div class="sub" id="termSub"></div>
+      <div class="tstep">
+        <div class="top"><div class="lbl sm">Rate change per month of term</div><div class="valtx sm" id="tStepTx"></div></div>
+        <input id="tStepR" type="range" min="0" max="0.05" step="0.005" />
+        <div class="sub" id="tStepSub"></div>
+      </div>
     </div>
 
     <div class="ctl">
@@ -329,18 +340,9 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
     </div>
 
     <div class="card soft">
-      <div class="bar">All terms on this approval<span class="rt">Same amount, fee and commission · click a row to open it</span></div>
-      <div class="tscroll">
-        <table>
-          <thead><tr><th>Offer</th><th>Term</th><th>Buy</th><th>Sell rate</th><th>Total payback</th><th>Weekly</th><th># pmts</th><th>Prepay months</th><th>Month 1 payoff</th></tr></thead>
-          <tbody id="allTb"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card soft">
       <div class="bar">How the math works</div>
       <ul class="notes">
+        <li><b>Buy rate = FCR on the approval − max points</b>, for the term that FCR was quoted at. <b>Each month of term up or down moves the rate 0.02</b> (the term slider's step setting), which is how Libertas spaces its terms (12 mo 1.32 / 13 mo 1.34; 17 mo 1.40 / 18 mo 1.42). If the approval prints a different FCR for the term you land on, type that FCR and term in.</li>
         <li><b>Sell rate = buy rate + commission ÷ 100.</b> Total payback = funding × sell rate.</li>
         <li><b>Payments = months × 4.2</b> (12 months = 50.4). Weekly = payback ÷ that count, <b>rounded up to the cent</b>, so the last payment is smaller (12 months = 50 full payments + 1 final).</li>
         <li><b>30-day prepay buy rate = 1 + (commission + 2 pts) ÷ 100, never below 1.07</b> (Libertas' floor). Each later month adds the monthly step to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
@@ -382,15 +384,16 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
    - The prepay schedule never reaches the headline (sell) rate: it stops at the first month that would. */
 var PPM=4.2, FLOOR=1.07, AMT_MIN=10000, AMT_MAX=1000000;
 var STIPS=['Bank verification','Proof of ownership','Last 3 months bank statements (all business accounts)','Merchant interview',"Driver's license",'Voided check','Signed contract'];
+/* One term slider drives everything (Larry 12/9: no offer tabs). The FCR is anchored at the term it was quoted for;
+   each month of term away from it moves the rate by termStep (default 0.02 = Libertas' usual spacing:
+   Jones 12 mo 1.32 / 13 mo 1.34, Mike Barney 17 mo 1.40 / 18 mo 1.42, Ocean Dragon 12/13/14 = 1.26/1.28/1.30). */
 var DEFAULTS={merchant:'',approval:'',offerIds:'',notes:'',amt:250000,fee:2,pts:12,maxPts:12,spread:2,step:0.02,
-  offers:[{m:12,fcr:1.32},{m:13,fcr:1.34}],cur:0,up:{},sel:0,stips:{}};
-var KEY='bl_libertas_calc_v1';
+  m:12,fcr:1.32,fcrM:12,termStep:0.02,up:{},sel:0,stips:{}};
+var KEY='bl_libertas_calc_v2';
 function deep(o){ return JSON.parse(JSON.stringify(o)); }
 var state=deep(DEFAULTS);
 try{ var s=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(s){ for(var k in DEFAULTS){ if(s[k]!==undefined && typeof s[k]===typeof DEFAULTS[k]) state[k]=s[k]; }
-    if(!Array.isArray(state.offers)||!state.offers.length) state.offers=deep(DEFAULTS.offers);
-    if(state.cur>=state.offers.length) state.cur=0; } }catch(e){}
+  if(s){ for(var k in DEFAULTS){ if(s[k]!==undefined && typeof s[k]===typeof DEFAULTS[k]) state[k]=s[k]; } } }catch(e){}
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 var $=function(id){ return document.getElementById(id); };
@@ -403,13 +406,12 @@ function rate(x){ return x.toFixed(4).replace(/0{1,2}$/,''); }
 function pts(x){ return (Math.abs(x%1)<1e-9)? x.toFixed(0) : x.toFixed(2).replace(/0$/,''); }
 function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
-function cur(){ return state.offers[state.cur]; }
-function buyOf(o){ return r4(o.fcr-state.maxPts/100); }
+function buyAt(m){ return r4(state.fcr-state.maxPts/100+state.termStep*(m-state.fcrM)); }
 function countOf(m){ return Math.round(m*PPM*1000)/1000; }
-function calc(o){
-  var buy=buyOf(o), sell=r4(buy+state.pts/100), payback=r2(state.amt*sell), cnt=countOf(o.m),
+function calc(m){
+  var buy=buyAt(m), sell=r4(buy+state.pts/100), payback=r2(state.amt*sell), cnt=countOf(m),
       weekly=ceil2(payback/cnt), nPay=Math.ceil(cnt-1e-9), fin=r2(payback-weekly*(nPay-1)), fee=r2(state.amt*state.fee/100);
-  return {o:o,buy:buy,sell:sell,payback:payback,cnt:cnt,weekly:weekly,nPay:nPay,fin:fin,fee:fee,
+  return {m:m,buy:buy,sell:sell,payback:payback,cnt:cnt,weekly:weekly,nPay:nPay,fin:fin,fee:fee,
     net:r2(state.amt-fee),comm:r2(state.amt*state.pts/100),cost:r2(payback-state.amt)};
 }
 function m1Raw(){ return r4(1+(state.pts+state.spread)/100); }
@@ -419,7 +421,7 @@ function tier(k){ var buy=r4(m1Buy()+state.step*(k-1)), up=upFor(k), sell=r4(buy
   return {k:k,buy:buy,up:up,sell:sell,payoff:r2(state.amt*sell),over:(typeof state.up[k]==='number')}; }
 /* rows 1..(term-1); stop at (and include, flagged) the first month that reaches the headline */
 function ladder(c){
-  var rows=[], last=Math.max(1,c.o.m-1);
+  var rows=[], last=Math.max(1,c.m-1);
   for(var k=1;k<=last;k++){ var t=tier(k); t.ok=t.sell<c.sell-1e-9; t.save=r2(c.payback-t.payoff); rows.push(t); if(!t.ok) break; }
   return rows;
 }
@@ -445,33 +447,33 @@ function ensureRows(n){
 }
 
 function render(){
-  var o=cur(), c=calc(o), L=ladder(c), OK=L.filter(function(t){ return t.ok; }), cap=L.length&&!L[L.length-1].ok?L[L.length-1]:null;
+  var M=state.m, c=calc(M), L=ladder(c), OK=L.filter(function(t){ return t.ok; }), cap=L.length&&!L[L.length-1].ok?L[L.length-1]:null;
   if(state.sel && !OK.some(function(t){ return t.k===state.sel; })) state.sel=0;
-
-  /* tabs */
-  $('tabs').innerHTML=state.offers.map(function(x,i){
-    return '<button class="tab'+(i===state.cur?' on':'')+'" data-i="'+i+'">Offer '+(i+1)+' · '+x.m+' mo'+(state.offers.length>1?'<span class="x" data-x="'+i+'" title="Remove">×</span>':'')+'</button>'; }).join('')+
-    (state.offers.length<6?'<button class="tab add" data-add="1">+ Add term</button>':'');
 
   /* left controls */
   setVal('amtV', money(state.amt,0)); setRange('amtR', Math.min(AMT_MAX,Math.max(AMT_MIN,state.amt)));
   $('buyBig').textContent=rate(c.buy);
-  setVal('fcrV', rate(o.fcr)); setVal('maxV', pts(state.maxPts));
+  setVal('fcrV', rate(state.fcr)); setVal('fcrMV', String(state.fcrM)); setVal('maxV', pts(state.maxPts));
   var w=$('buyWarn');
-  if(c.buy<1){ w.style.display='block'; w.textContent='Buy rate is under 1.00. Check the FCR and max points.'; } else w.style.display='none';
-  $('termTx').textContent=o.m+' months'; setRange('termR', o.m);
-  $('termSub').innerHTML='<b>'+c.cnt+'</b> weekly payments ('+o.m+' × 4.2)';
+  if(c.buy<1){ w.style.display='block'; w.textContent='Buy rate is under 1.00. Check the FCR, its term and max points.'; } else w.style.display='none';
+  $('termTx').textContent=M+' months'; setRange('termR', M);
+  $('termSub').innerHTML='<b>'+c.cnt+'</b> weekly payments ('+M+' × 4.2) · buy <b>'+rate(c.buy)+'</b>, sell <b>'+rate(c.sell)+'</b>';
+  $('tStepTx').textContent=(state.termStep>=0?'+':'')+rate(state.termStep); setRange('tStepR', state.termStep);
+  var b0=r4(state.fcr-state.maxPts/100);
+  $('tStepSub').innerHTML='Buy <b>'+rate(b0)+'</b> at '+state.fcrM+' mo (from the approval), '+
+    (state.termStep? (M===state.fcrM?'± '+rate(state.termStep)+' per month longer or shorter.' : '<b>'+rate(c.buy)+'</b> at '+M+' mo ('+(M>state.fcrM?'+':'−')+Math.abs(M-state.fcrM)+' mo × '+rate(state.termStep)+').')
+      : 'same rate at every term.');
   $('feeTx').textContent=state.fee.toFixed(2)+'%'; setRange('feeR', state.fee);
   $('ptsR').max=state.maxPts; $('ptsMaxTx').textContent=state.maxPts.toFixed(1)+' pts max';
   $('ptsTx').textContent=pts(state.pts)+' pts'; setRange('ptsR', state.pts);
 
   /* summary card */
-  $('sumTitle').textContent='Offer '+(state.cur+1)+' · '+o.m+'-month term · weekly';
+  $('sumTitle').textContent=M+'-month term · weekly';
   $('sAmt').textContent=money(state.amt);
   $('sBuy').textContent=rate(c.buy);
   $('sSell').textContent=rate(c.sell);
   $('sPay').textContent=money(c.payback);
-  $('sTerm').textContent=o.m+' months ('+c.cnt+' weekly payments)';
+  $('sTerm').textContent=M+' months ('+c.cnt+' weekly payments)';
   $('sWk').textContent=money(c.weekly);
   $('sN').innerHTML=c.nPay+'<small>'+(c.nPay-1)+' × '+money(c.weekly)+' + final '+money(c.fin)+'</small>';
   $('sFee').textContent=money(c.fee)+' ('+state.fee.toFixed(2)+'%)';
@@ -514,7 +516,7 @@ function render(){
     R.td[5].textContent=money(t.payoff);
     R.td[6].textContent=t.ok?money(t.save):'Not offered: '+rate(t.sell)+' reaches the '+rate(c.sell)+' headline';
   });
-  $('ladRt').textContent=OK.length?('Months 1–'+OK.length+' of '+o.m):'No discount';
+  $('ladRt').textContent=OK.length?('Months 1–'+OK.length+' of '+M):'No discount';
   var f;
   if(!OK.length) f='<b>No early pay discount at these settings.</b> Month 1 would be '+rate(L[0].sell)+', which reaches the '+rate(c.sell)+' headline. Lower month 1\'s upsell (or the commission) to bring it under.';
   else if(cap) f='Discount runs <b>months 1–'+OK.length+'</b>. Month '+cap.k+' would be '+rate(cap.sell)+', at or above the <b>'+rate(c.sell)+'</b> headline, so the full payback of <b>'+money(c.payback)+'</b> applies from month '+cap.k+' on. Lower that month\'s upsell to open it up.';
@@ -525,15 +527,9 @@ function render(){
   $('cCost').textContent=money(c.cost); $('cFee').textContent=money(c.fee);
   $('cTot').textContent=money(r2(c.cost+c.fee)); $('cPct').textContent=(state.amt?((c.cost+c.fee)/state.amt*100).toFixed(1):'0')+'%';
 
-  /* all terms */
-  $('allTb').innerHTML=state.offers.map(function(x,i){ var cc=calc(x), ok=okRows(cc);
-    return '<tr data-i="'+i+'" class="'+(i===state.cur?'on':'')+'"><td class="b">Offer '+(i+1)+'</td><td>'+x.m+' mo</td><td>'+rate(cc.buy)+'</td><td class="b">'+rate(cc.sell)+
-      '</td><td>'+money(cc.payback)+'</td><td class="b">'+money(cc.weekly)+'</td><td>'+cc.cnt+'</td><td>'+(ok.length?'1–'+ok.length:'none')+
-      '</td><td class="sv">'+(ok.length?money(ok[0].payoff):'—')+'</td></tr>'; }).join('');
-
   /* right column */
   setVal('dMerchant', state.merchant); setVal('dDate', state.approval); setVal('dIds', state.offerIds); setVal('dNotes', state.notes);
-  $('dTerm').textContent='Offer '+(state.cur+1)+' · '+o.m+' mo at '+rate(c.sell);
+  $('dTerm').textContent=M+' mo at '+rate(c.sell);
   $('dWk').textContent=money(c.weekly)+' × '+(c.nPay-1)+' + '+money(c.fin);
   var done=STIPS.filter(function(s){ return state.stips[s]; }).length;
   $('progBar').style.width=(done/STIPS.length*100)+'%'; $('progTx').textContent=done+' / '+STIPS.length;
@@ -546,28 +542,23 @@ function commit(){ save(); render(); }
 $('amtR').oninput=function(){ state.amt=+this.value; commit(); };
 $('amtV').onchange=function(){ var v=Math.round(+this.value.replace(/[^0-9.]/g,'')); if(v>=1000&&v<=5000000) state.amt=v; this.blur(); commit(); };
 $('amtV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
-$('fcrV').onchange=function(){ var v=parseFloat(this.value.replace(/[^0-9.]/g,'')); if(v>=1&&v<3) cur().fcr=r4(v); this.blur(); commit(); };
+$('fcrV').onchange=function(){ var v=parseFloat(this.value.replace(/[^0-9.]/g,'')); if(v>=1&&v<3) state.fcr=r4(v); this.blur(); commit(); };
 $('fcrV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
+$('fcrMV').onchange=function(){ var v=parseInt(this.value.replace(/[^0-9]/g,''),10); if(v>=1&&v<=36) state.fcrM=v; this.blur(); commit(); };
+$('fcrMV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
+$('tStepR').oninput=function(){ state.termStep=r4(+this.value); commit(); };
 $('maxV').onchange=function(){ var v=parseFloat(this.value.replace(/[^0-9.]/g,''));
   if(v>=0&&v<=20){ state.maxPts=Math.round(v*4)/4; if(state.pts>state.maxPts) state.pts=state.maxPts;
     for(var k in state.up) if(state.up[k]>state.maxPts) state.up[k]=state.maxPts; }
   this.blur(); commit(); };
 $('maxV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
-$('termR').oninput=function(){ cur().m=+this.value; commit(); };
+$('termR').oninput=function(){ state.m=+this.value; commit(); };
 $('feeR').oninput=function(){ state.fee=+this.value; commit(); };
 $('ptsR').oninput=function(){ state.pts=Math.min(+this.value,state.maxPts); commit(); };
 $('sprR').oninput=function(){ state.spread=+this.value; commit(); };
 $('stepR').oninput=function(){ state.step=r4(+this.value); commit(); };
 $('upReset').onclick=function(){ state.up={}; commit(); };
 $('pickSel').onchange=function(){ state.sel=+this.value||0; commit(); };
-$('tabs').onclick=function(e){
-  var x=e.target.closest('[data-x]'), t=e.target.closest('[data-i]'), a=e.target.closest('[data-add]');
-  if(x){ var i=+x.dataset.x; if(state.offers.length>1 && confirm('Remove Offer '+(i+1)+' ('+state.offers[i].m+' months)?')){
-      state.offers.splice(i,1); if(state.cur>=state.offers.length) state.cur=state.offers.length-1; else if(state.cur>i) state.cur--; commit(); } return; }
-  if(a){ var o=cur(); state.offers.push({m:Math.min(24,o.m+1),fcr:r4(o.fcr+0.02)}); state.cur=state.offers.length-1; commit(); return; }
-  if(t){ state.cur=+t.dataset.i; commit(); }
-};
-$('allTb').onclick=function(e){ var t=e.target.closest('tr[data-i]'); if(t){ state.cur=+t.dataset.i; commit(); } };
 $('dMerchant').oninput=function(){ state.merchant=this.value; save(); };
 $('dDate').oninput=function(){ state.approval=this.value; save(); };
 $('dIds').oninput=function(){ state.offerIds=this.value; save(); };
@@ -583,31 +574,27 @@ $('pdfBtn').onclick=function(){
     headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold',fontSize:8},
     alternateRowStyles:{fillColor:[251,251,253]}, columnStyles:{0:{halign:'left',fontStyle:'bold',textColor:NAVY}},
     margin:{left:40,right:40}, didParseCell:function(d){ if(d.column.index>0) d.cell.styles.halign='right'; }};
-  var name=state.merchant.trim(), C=state.offers.map(calc);
+  var name=state.merchant.trim(), c=calc(state.m);
   doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.setTextColor.apply(doc,NAVY);
-  doc.text((name?name+' · ':'')+'Libertas Funding offers', 40, 48);
+  doc.text((name?name+' · ':'')+'Libertas Funding offer', 40, 48);
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor.apply(doc,STEEL);
   var bits=['Funding '+money(state.amt,0),'commission '+pts(state.pts)+' pts (max '+pts(state.maxPts)+')','origination '+state.fee.toFixed(2)+'%','weekly, 4.2 payments per month'];
   if(state.approval.trim()) bits.push('approved '+state.approval.trim());
   if(state.offerIds.trim()) bits.push(state.offerIds.trim());
   doc.text(doc.splitTextToSize(bits.join('  ·  '),710), 40, 64);
   doc.autoTable(Object.assign({startY:82,
-    head:[['Offer','Term','Buy','Sell rate','Funding','Orig. fee','Net funding','Total payback','# payments','Weekly','Final pmt','Commission']],
-    body:C.map(function(c,i){ return ['Offer '+(i+1),c.o.m+' mo',rate(c.buy),rate(c.sell),m0(state.amt),m0(c.fee),m0(c.net),m0(c.payback),c.cnt+' ('+c.nPay+')',money(c.weekly),money(c.fin),m0(c.comm)]; })},W));
+    head:[['Term','Buy','Sell rate','Funding','Orig. fee','Net funding','Total payback','# payments','Weekly','Final pmt','Commission']],
+    body:[[c.m+' months',rate(c.buy),rate(c.sell),m0(state.amt),m0(c.fee),m0(c.net),m0(c.payback),c.cnt+' ('+c.nPay+')',money(c.weekly),money(c.fin),m0(c.comm)]]},W));
   var y=doc.lastAutoTable.finalY+26;
   doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor.apply(doc,NAVY);
   doc.text('Early payment discounts', 40, y);
   doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor.apply(doc,STEEL);
-  doc.text('30-day buy rate = 1 + (commission + '+pts(state.spread)+' pts)/100, floor 1.07 = '+rate(m1Buy())+'; +'+rate(state.step)+' per month. Each offer stops at the first month that reaches its headline rate.', 40, y+13);
-  var Ls=C.map(okRows), maxK=Math.max.apply(null,Ls.map(function(l){ return l.length; }));
-  if(maxK>0){
-    var body=[];
-    for(var k=1;k<=maxK;k++){ var t=tier(k);
-      body.push(['Month '+k,((k-1)*30+1)+'-'+(k*30),rate(t.buy),pts(t.up),rate(t.sell),m0(t.payoff)].concat(
-        C.map(function(c,i){ return Ls[i].length>=k? m0(r2(c.payback-t.payoff)) : 'full payback'; }))); }
+  doc.text('30-day buy rate = 1 + (commission + '+pts(state.spread)+' pts)/100, floor 1.07 = '+rate(m1Buy())+'; +'+rate(state.step)+' per month. Stops at the first month that reaches the '+rate(c.sell)+' headline rate.', 40, y+13);
+  var ok=okRows(c);
+  if(ok.length){
     doc.autoTable(Object.assign({startY:y+22,
-      head:[['Paid off in','Days','Buy','Upsell pts','Prepay rate','Prepay amount'].concat(C.map(function(c,i){ return 'Offer '+(i+1)+' saves ('+c.o.m+' mo, '+rate(c.sell)+')'; }))],
-      body:body},W));
+      head:[['Paid off in','Days','Buy','Upsell pts','Prepay rate','Prepay amount','Savings']],
+      body:ok.map(function(t){ return ['Month '+t.k,((t.k-1)*30+1)+'-'+(t.k*30),rate(t.buy),pts(t.up),rate(t.sell),m0(t.payoff),m0(t.save)]; })},W));
     y=doc.lastAutoTable.finalY+22;
   } else { doc.text('No early pay discount at these settings.', 40, y+30); y+=46; }
   if(state.notes.trim()){
@@ -616,7 +603,7 @@ $('pdfBtn').onclick=function(){
     doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor.apply(doc,STEEL);
     doc.text(doc.splitTextToSize(state.notes.trim(),710), 40, y+14);
   }
-  doc.save((name?name+' Libertas offers':'Libertas offers').replace(/[^A-Za-z0-9 &.-]+/g,'').replace(/\s+/g,'-')+'.pdf');
+  doc.save((name?name+' Libertas offer':'Libertas offer').replace(/[^A-Za-z0-9 &.-]+/g,'').replace(/\s+/g,'-')+'.pdf');
 };
 
 render();
