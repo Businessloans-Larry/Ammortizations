@@ -44,6 +44,15 @@ button{font-family:inherit}
 .seclbl{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--bl-navy);display:flex;align-items:center;gap:10px;margin:4px 0 10px}
 .seclbl:after{content:"";flex:1;height:1px;background:var(--bl-line)}
 
+/* Larry's rules box (top) */
+.lrules{grid-column:1/-1;background:#fff;border:1.5px solid var(--bl-line);border-left:5px solid var(--bl-green);border-radius:12px;padding:13px 18px 14px;box-shadow:var(--shadow-md)}
+.lrules .h{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--bl-navy);margin-bottom:10px}
+.lrules ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:9px 24px}
+.lrules li{font-size:12.5px;color:var(--bl-slate);padding-left:26px;position:relative;line-height:1.45}
+.lrules li .n{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:var(--bl-navy);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.lrules li b{color:var(--bl-navy)}
+.lrules li .live{color:var(--bl-green-dk);font-weight:700}
+
 /* left controls */
 .ctl{background:#fff;border:1.5px solid var(--bl-line);border-radius:12px;padding:13px 15px 12px;margin-bottom:12px;box-shadow:var(--shadow-md)}
 .ctl .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -175,12 +184,14 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
   .app{grid-template-columns:290px minmax(0,1fr)}
   .right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px}
   .right .stips{margin-top:0}
+  .lrules ol{grid-template-columns:1fr 1fr}
 }
 @media(max-width:820px){
   .app{grid-template-columns:1fr}
   .right{grid-template-columns:1fr}
   .rules{grid-template-columns:1fr}
   .pick .res{grid-template-columns:1fr 1fr}
+  .lrules ol{grid-template-columns:1fr}
   .tabs{margin:0}
 }
 </style>
@@ -197,6 +208,19 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
 </div></header>
 
 <div class="app">
+
+  <!-- Larry's Libertas rules -->
+  <div class="lrules">
+    <div class="h">Libertas rules</div>
+    <ol>
+      <li><span class="n">1</span><b>Max points is 12</b>, but sometimes it's lower. Enter the max from the approval; commission and prepay points can't go above it.</li>
+      <li><span class="n">2</span><b>4.2 payments per month</b> (12 months = 50.4 weekly). The weekly rounds up to the cent, so the last payment is smaller.</li>
+      <li><span class="n">3</span><b>The 30-day prepay buy rate is usually 2 points above your points on the deal</b> (10 pts → 1.12). <span class="live" id="ruleM1"></span></li>
+      <li><span class="n">4</span><b>Libertas' floor on the 30-day prepay buy rate is 1.07.</b> It never goes below that, even at low points.</li>
+      <li><span class="n">5</span><b>Prepay points are adjustable month by month</b>, like Byzfunder. Each month starts at your commission.</li>
+      <li><span class="n">6</span><b>The prepay schedule never exceeds the headline rate.</b> It stops at the first month that would reach it, so a 12-month deal might only get 4 months.</li>
+    </ol>
+  </div>
 
   <!-- LEFT: controls -->
   <aside>
@@ -470,6 +494,7 @@ function render(){
   var raw=m1Raw();
   $('m1Tx').innerHTML='At '+pts(state.pts)+' pts: month 1 buy <b>'+rate(m1Buy())+'</b>'+
     (raw<FLOOR?' <span class="pill">1.07 floor</span> ('+pts(state.pts)+' + '+pts(state.spread)+' = '+rate(raw)+')':'');
+  $('ruleM1').textContent='Right now: '+pts(state.pts)+' pts → '+rate(m1Buy())+(raw<FLOOR?' (floored)':'')+'.';
   $('upReset').style.visibility=Object.keys(state.up).length?'visible':'hidden';
 
   /* ladder table */
