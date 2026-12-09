@@ -177,19 +177,9 @@ tbody td.up input{margin-top:3px}
 .deal .r b{font-weight:700}
 textarea{width:100%;min-height:120px;font-family:inherit;font-size:13px;color:var(--bl-slate);border:1.5px solid var(--bl-line);border-radius:10px;padding:10px 12px;resize:vertical;background:#fff;margin-bottom:12px}
 textarea:focus{outline:none;border-color:var(--bl-green)}
-.stips{background:#fff;border:1.5px solid var(--bl-navy);border-radius:14px;padding:14px 16px;margin-top:18px}
-.prog{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:11.5px;font-weight:800;color:var(--bl-navy)}
-.prog .tr{flex:1;height:6px;background:var(--bl-pale);border-radius:999px;overflow:hidden}
-.prog .tr i{display:block;height:100%;background:var(--bl-green);width:0}
-.stips label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-bottom:1px solid var(--bl-pale);cursor:pointer;color:var(--bl-slate)}
-.stips label:last-child{border-bottom:none}
-.stips input{width:17px;height:17px;accent-color:var(--bl-green-dk);cursor:pointer;flex:none}
-.stips label.done span{color:var(--bl-silver);text-decoration:line-through}
-
 @media(max-width:1180px){
   .app{grid-template-columns:290px minmax(0,1fr)}
-  .right{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  .right .stips{margin-top:0}
+  .right{grid-column:1/-1}
   .lrules ol{grid-template-columns:1fr 1fr}
 }
 @media(max-width:820px){
@@ -366,11 +356,6 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       <textarea id="dNotes" placeholder="Add notes here… (included in the PDF)"></textarea>
       <button class="btn solid" id="pdfBtn">Download PDF</button>
     </div>
-    <div class="stips">
-      <div class="seclbl" style="margin-top:0">Typical stips</div>
-      <div class="prog"><div class="tr"><i id="progBar"></i></div><span id="progTx"></span></div>
-      <div id="stipList"></div>
-    </div>
   </aside>
 </div>
 
@@ -383,12 +368,11 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
    - Each month's upsell points are adjustable (default = commission), like Byzfunder's per-window sliders.
    - The prepay schedule never reaches the headline (sell) rate: it stops at the first month that would. */
 var PPM=4.2, FLOOR=1.07, AMT_MIN=10000, AMT_MAX=1000000;
-var STIPS=['Bank verification','Proof of ownership','Last 3 months bank statements (all business accounts)','Merchant interview',"Driver's license",'Voided check','Signed contract'];
 /* One term slider drives everything (Larry 12/9: no offer tabs). The FCR is anchored at the term it was quoted for;
    each month of term away from it moves the rate by termStep (default 0.02 = Libertas' usual spacing:
    Jones 12 mo 1.32 / 13 mo 1.34, Mike Barney 17 mo 1.40 / 18 mo 1.42, Ocean Dragon 12/13/14 = 1.26/1.28/1.30). */
 var DEFAULTS={merchant:'',approval:'',offerIds:'',notes:'',amt:250000,fee:2,pts:12,maxPts:12,spread:2,step:0.02,
-  m:12,fcr:1.32,fcrM:12,termStep:0.02,up:{},sel:0,stips:{}};
+  m:12,fcr:1.32,fcrM:12,termStep:0.02,up:{},sel:0};
 var KEY='bl_libertas_calc_v2';
 function deep(o){ return JSON.parse(JSON.stringify(o)); }
 var state=deep(DEFAULTS);
@@ -531,10 +515,6 @@ function render(){
   setVal('dMerchant', state.merchant); setVal('dDate', state.approval); setVal('dIds', state.offerIds); setVal('dNotes', state.notes);
   $('dTerm').textContent=M+' mo at '+rate(c.sell);
   $('dWk').textContent=money(c.weekly)+' × '+(c.nPay-1)+' + '+money(c.fin);
-  var done=STIPS.filter(function(s){ return state.stips[s]; }).length;
-  $('progBar').style.width=(done/STIPS.length*100)+'%'; $('progTx').textContent=done+' / '+STIPS.length;
-  $('stipList').innerHTML=STIPS.map(function(s,i){ var on=!!state.stips[s];
-    return '<label class="'+(on?'done':'')+'"><span>'+esc(s)+'</span><input type="checkbox" data-s="'+i+'"'+(on?' checked':'')+' /></label>'; }).join('');
 }
 function commit(){ save(); render(); }
 
@@ -563,8 +543,7 @@ $('dMerchant').oninput=function(){ state.merchant=this.value; save(); };
 $('dDate').oninput=function(){ state.approval=this.value; save(); };
 $('dIds').oninput=function(){ state.offerIds=this.value; save(); };
 $('dNotes').oninput=function(){ state.notes=this.value; save(); };
-$('stipList').onchange=function(e){ var s=STIPS[+e.target.dataset.s]; if(s){ state.stips[s]=e.target.checked; commit(); } };
-$('resetBtn').onclick=function(){ if(confirm('Reset everything (amount, terms, points, notes, stips) to defaults?')){ state=deep(DEFAULTS); commit(); } };
+$('resetBtn').onclick=function(){ if(confirm('Reset everything (amount, term, rates, points, notes) to defaults?')){ state=deep(DEFAULTS); commit(); } };
 
 /* ---------- PDF (internal: shows buy rates and commission) ---------- */
 $('pdfBtn').onclick=function(){
