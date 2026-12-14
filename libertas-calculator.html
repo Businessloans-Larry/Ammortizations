@@ -214,6 +214,7 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       <li><span class="n">4</span><b>Libertas' floor on the 30-day prepay buy rate is 1.07.</b> It never goes below that, even at low points.</li>
       <li><span class="n">5</span><b>Prepay points are adjustable month by month</b>, like Byzfunder. Each month starts at your commission.</li>
       <li><span class="n">6</span><b>The prepay schedule never exceeds the headline rate.</b> It stops at the first month that would reach it, so a 12-month deal might only get 4 months.</li>
+      <li><span class="n">7</span><b>Prepays are capped at half the term.</b> A 12-month deal gets at most 6 months of prepay discounts (13 months also gets 6).</li>
     </ol>
   </div>
 
@@ -337,6 +338,7 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
         <li><b>Payments = months × 4.2</b> (12 months = 50.4). Weekly = payback ÷ that count, <b>rounded up to the cent</b>, so the last payment is smaller (12 months = 50 full payments + 1 final).</li>
         <li><b>30-day prepay buy rate = 1 + (commission + 2 pts) ÷ 100, never below 1.07</b> (Libertas' floor). Each later month adds the monthly step to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
         <li><b>The schedule never reaches the headline rate.</b> It stops at the first month whose prepay rate would equal or beat the sell rate, even if that's month 4 of a 12-month deal.</li>
+        <li><b>Prepays never run past half the term</b> (term ÷ 2, rounded down: 12 mo → 6, 13 mo → 6, 18 mo → 9), whichever cap hits first.</li>
         <li>Libertas offers are soft, subject to stips and the merchant interview. No APR shown here.</li>
       </ul>
     </div>
@@ -403,9 +405,11 @@ function m1Buy(){ return Math.max(FLOOR, m1Raw()); }
 function upFor(k){ var v=state.up[k]; return (typeof v==='number')? Math.min(v,state.maxPts) : state.pts; }
 function tier(k){ var buy=r4(m1Buy()+state.step*(k-1)), up=upFor(k), sell=r4(buy+up/100);
   return {k:k,buy:buy,up:up,sell:sell,payoff:r2(state.amt*sell),over:(typeof state.up[k]==='number')}; }
-/* rows 1..(term-1); stop at (and include, flagged) the first month that reaches the headline */
+/* rows 1..half the term (Larry 12/14: "cap prepays to half the initial term length", 13 mo -> 6);
+   stop at (and include, flagged) the first month that reaches the headline */
+function halfTerm(m){ return Math.max(1,Math.floor(m/2)); }
 function ladder(c){
-  var rows=[], last=Math.max(1,c.m-1);
+  var rows=[], last=halfTerm(c.m);
   for(var k=1;k<=last;k++){ var t=tier(k); t.ok=t.sell<c.sell-1e-9; t.save=r2(c.payback-t.payoff); rows.push(t); if(!t.ok) break; }
   return rows;
 }
@@ -504,7 +508,7 @@ function render(){
   var f;
   if(!OK.length) f='<b>No early pay discount at these settings.</b> Month 1 would be '+rate(L[0].sell)+', which reaches the '+rate(c.sell)+' headline. Lower month 1\'s upsell (or the commission) to bring it under.';
   else if(cap) f='Discount runs <b>months 1–'+OK.length+'</b>. Month '+cap.k+' would be '+rate(cap.sell)+', at or above the <b>'+rate(c.sell)+'</b> headline, so the full payback of <b>'+money(c.payback)+'</b> applies from month '+cap.k+' on. Lower that month\'s upsell to open it up.';
-  else f='Discount runs <b>months 1–'+OK.length+'</b>, through the month before the term ends, all under the '+rate(c.sell)+' headline.';
+  else f='Discount runs <b>months 1–'+OK.length+'</b>, capped at half the '+M+'-month term, all under the '+rate(c.sell)+' headline. The full payback of <b>'+money(c.payback)+'</b> applies from month '+(OK.length+1)+' on.';
   $('ladFoot').innerHTML=f;
 
   /* cost */
