@@ -137,6 +137,11 @@ thead th:first-child,tbody td:first-child{text-align:left}
 tbody td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--bl-pale);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--bl-slate)}
 tbody td.b{color:var(--bl-navy);font-weight:800}
 tbody td.sv{color:var(--bl-green-dk);font-weight:800}
+tbody td.cb{color:var(--bl-steel);font-weight:700}
+tbody td.cb.hit{color:#B3261E;font-weight:800}
+tbody td.cb small{display:block;font-weight:500;font-size:10.5px;color:var(--bl-steel)}
+.pick .res.five{grid-template-columns:repeat(5,1fr)}
+.pick .res .v.r{color:#B3261E}
 tbody td.up{width:150px;text-align:center}
 tbody td.up .ul{font-size:12px;font-weight:800;color:var(--bl-navy)}
 tbody td.up .ul i{font-style:normal;color:var(--bl-gold);margin-left:3px}
@@ -277,11 +282,12 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       <div class="pick">
         <div class="q">⚡ Early pay discount: choose the month the merchant pays off.</div>
         <select id="pickSel"></select>
-        <div class="res">
+        <div class="res five">
           <div><div class="n">Buy rate</div><div class="v" id="pBuy">—</div></div>
           <div><div class="n">Prepay rate</div><div class="v" id="pSell">—</div></div>
           <div><div class="n">Early payoff</div><div class="v" id="pAmt">—</div></div>
           <div><div class="n">Savings</div><div class="v g" id="pSave">—</div></div>
+          <div><div class="n">Clawed back</div><div class="v" id="pClaw">—</div></div>
         </div>
       </div>
     </div>
@@ -292,7 +298,6 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       <div class="rules">
         <div>
           <div class="lbl">30-day buy rate = commission + <span id="sprTx"></span></div>
-          <input id="sprR" type="range" min="0" max="5" step="0.5" />
           <div class="m1" id="m1Tx"></div>
         </div>
         <div>
@@ -304,7 +309,7 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       </div>
       <div class="tscroll">
         <table>
-          <thead><tr><th>Paid off in</th><th>Days</th><th>Buy rate</th><th style="text-align:center">Upsell pts</th><th>Prepay rate</th><th>Prepay amount</th><th>Savings</th></tr></thead>
+          <thead><tr><th>Paid off in</th><th>Days</th><th>Buy rate</th><th style="text-align:center">Upsell pts</th><th>Prepay rate</th><th>Prepay amount</th><th>Savings</th><th>Commission clawed back</th></tr></thead>
           <tbody id="ladTb"></tbody>
         </table>
       </div>
@@ -325,7 +330,8 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
         <li><b>Buy rate = the email's Funding Cost Ratio − 12 points</b>: 16 mo 1.40 → <b>1.28</b>, 17 mo 1.42 → <b>1.30</b>, 18 mo 1.44 → <b>1.32</b>. Only those three terms were approved, up to $400,000.</li>
         <li><b>Sell rate = buy rate + commission ÷ 100.</b> Total payback = funding × sell rate.</li>
         <li><b>Payments = months × 4.2</b> (18 months = 75.6). Weekly = payback ÷ that count, <b>rounded up to the cent</b>, so the last payment is smaller. At full points this matches the email to the penny: $7,619.05 / $7,955.19 / $8,333.34.</li>
-        <li><b>30-day prepay buy rate = 1 + (commission + 2 pts) ÷ 100, never below 1.07</b> (Libertas' floor). At 12 points that is 1.14 buy and 1.26 with points; the email itself printed 1.25, one point lower, and the "commission +" slider above the schedule can be set to 1 to match it. Each later month adds 0.02 to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
+        <li><b>30-day prepay buy rate = 1 + (commission + 2 pts) ÷ 100, never below 1.07</b> (Libertas' floor). At 12 points that is 1.14 buy and 1.26 with points; the email itself printed 1.25, one point lower. Each later month adds 0.02 to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
+        <li><b>Commission clawed back = (commission on the deal − that month's upsell points) × funding ÷ 100.</b> If a month's points are set below the deal's commission and the merchant pays off in that month, Libertas takes the difference back. Nothing is clawed back when the month's points are at or above the commission.</li>
         <li><b>The schedule never reaches the headline rate.</b> It stops at the first month whose prepay rate would equal or beat the sell rate.</li>
         <li><b>Prepays run 6 months</b>, as printed on the approval. Libertas printed the ladder for the 18-month offer only; the 16 and 17-month terms use the same ladder here, so confirm it before quoting those.</li>
         <li>Libertas offers are soft, subject to stips and the merchant interview. No APR shown here.</li>
@@ -381,6 +387,7 @@ function deep(o){ return JSON.parse(JSON.stringify(o)); }
 var state=deep(DEFAULTS);
 try{ var s=JSON.parse(localStorage.getItem(KEY)||'null');
   if(s){ for(var k in DEFAULTS){ if(s[k]!==undefined && typeof s[k]===typeof DEFAULTS[k]) state[k]=s[k]; } } }catch(e){}
+state.spread=DEFAULTS.spread;   /* fixed at + 2, not editable (Larry 12/15) */
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 var $=function(id){ return document.getElementById(id); };
@@ -405,7 +412,9 @@ function m1Raw(){ return r4(1+(state.pts+state.spread)/100); }
 function m1Buy(){ return Math.max(FLOOR, m1Raw()); }
 function upFor(k){ var v=state.up[k]; return (typeof v==='number')? Math.min(v,state.maxPts) : state.pts; }
 function tier(k){ var buy=r4(m1Buy()+state.step*(k-1)), up=upFor(k), sell=r4(buy+up/100);
-  return {k:k,buy:buy,up:up,sell:sell,payoff:r2(state.amt*sell),over:(typeof state.up[k]==='number')}; }
+  /* clawback: points set on this month below the deal's commission come back out of the commission if the merchant prepays here */
+  var claw=r2(state.amt*Math.max(0,state.pts-up)/100);
+  return {k:k,buy:buy,up:up,sell:sell,payoff:r2(state.amt*sell),claw:claw,keep:r2(state.amt*state.pts/100-claw),over:(typeof state.up[k]==='number')}; }
 /* rows 1..half the term (Larry 12/14: "cap prepays to half the initial term length", 13 mo -> 6);
    stop at (and include, flagged) the first month that reaches the headline */
 function halfTerm(m){ return Math.min(PP_MONTHS, Math.max(1,Math.floor(m/2))); }   /* this approval prints 6 prepay months */
@@ -425,7 +434,7 @@ function ensureRows(n){
   while(rowEls.length<n){
     (function(k){
       var tr=document.createElement('tr');
-      tr.innerHTML='<td class="b"></td><td></td><td class="b"></td><td class="up"><div class="ul"></div><input type="range" class="grn" min="0" max="12" step="0.5" /></td><td></td><td class="b"></td><td class="sv"></td>';
+      tr.innerHTML='<td class="b"></td><td></td><td class="b"></td><td class="up"><div class="ul"></div><input type="range" class="grn" min="0" max="12" step="0.5" /></td><td></td><td class="b"></td><td class="sv"></td><td class="cb"></td>';
       var sl=tr.querySelector('input');
       sl.oninput=function(){ state.up[k]=+sl.value; save(); render(); };
       sl.onclick=function(e){ e.stopPropagation(); };
@@ -471,9 +480,10 @@ function render(){
   var ps=OK.filter(function(t){ return t.k===state.sel; })[0];
   $('pBuy').textContent=ps?rate(ps.buy):'—'; $('pSell').textContent=ps?rate(ps.sell):'—';
   $('pAmt').textContent=ps?money(ps.payoff):'—'; $('pSave').textContent=ps?money(ps.save):'—';
+  $('pClaw').textContent=ps?(ps.claw>0?money(ps.claw,0):'None'):'—'; $('pClaw').className='v'+(ps&&ps.claw>0?' r':'');
 
   /* rules */
-  $('sprTx').textContent=pts(state.spread)+' pts'; setRange('sprR', state.spread);
+  $('sprTx').textContent=pts(state.spread)+' pts';
   $('stepTx').textContent='+'+rate(state.step); setRange('stepR', state.step);
   var raw=m1Raw();
   $('m1Tx').innerHTML='At '+pts(state.pts)+' pts: month 1 buy <b>'+rate(m1Buy())+'</b>'+
@@ -497,6 +507,8 @@ function render(){
     R.td[4].textContent=rate(t.sell);
     R.td[5].textContent=money(t.payoff);
     R.td[6].textContent=t.ok?money(t.save):'Not offered: '+rate(t.sell)+' reaches the '+rate(c.sell)+' headline';
+    R.td[7].className='cb'+(t.ok&&t.claw>0?' hit':'');
+    R.td[7].innerHTML=!t.ok?'':(t.claw>0? money(t.claw)+'<small>'+pts(r4(state.pts-t.up))+' pts back · you keep '+money(t.keep)+'</small>' : 'None<small>you keep '+money(t.keep)+'</small>');
   });
   $('ladRt').textContent=OK.length?('Months 1–'+OK.length+' of '+M):'No discount';
   var f;
@@ -523,7 +535,6 @@ $('amtV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
 $('termR').oninput=function(){ state.m=+this.value; commit(); };
 $('feeR').oninput=function(){ state.fee=+this.value; commit(); };
 $('ptsR').oninput=function(){ state.pts=Math.min(+this.value,state.maxPts); commit(); };
-$('sprR').oninput=function(){ state.spread=+this.value; commit(); };
 $('stepR').oninput=function(){ state.step=r4(+this.value); commit(); };
 $('upReset').onclick=function(){ state.up={}; commit(); };
 $('pickSel').onchange=function(){ state.sel=+this.value||0; commit(); };
@@ -560,8 +571,8 @@ $('pdfBtn').onclick=function(){
   var ok=okRows(c);
   if(ok.length){
     doc.autoTable(Object.assign({startY:y+22,
-      head:[['Paid off in','Days','Buy','Upsell pts','Prepay rate','Prepay amount','Savings']],
-      body:ok.map(function(t){ return ['Month '+t.k,((t.k-1)*30+1)+'-'+(t.k*30),rate(t.buy),pts(t.up),rate(t.sell),m0(t.payoff),m0(t.save)]; })},W));
+      head:[['Paid off in','Days','Buy','Upsell pts','Prepay rate','Prepay amount','Savings','Commission clawed back','Commission kept']],
+      body:ok.map(function(t){ return ['Month '+t.k,((t.k-1)*30+1)+'-'+(t.k*30),rate(t.buy),pts(t.up),rate(t.sell),m0(t.payoff),m0(t.save),t.claw>0?m0(t.claw):'None',m0(t.keep)]; })},W));
     y=doc.lastAutoTable.finalY+22;
   } else { doc.text('No early pay discount at these settings.', 40, y+30); y+=46; }
   if(state.notes.trim()){
