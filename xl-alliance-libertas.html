@@ -40,7 +40,7 @@ button{font-family:inherit}
 .tab.add{color:var(--bl-green-dk)}
 
 /* 3-column app */
-.app{max-width:1440px;margin:0 auto;padding:22px 20px 80px;display:grid;grid-template-columns:300px minmax(0,1fr) 290px;gap:22px;align-items:start}
+.app{max-width:1560px;margin:0 auto;padding:22px 20px 80px;display:grid;grid-template-columns:290px minmax(0,1fr) 270px;gap:20px;align-items:start}
 .seclbl{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--bl-navy);display:flex;align-items:center;gap:10px;margin:4px 0 10px}
 .seclbl:after{content:"";flex:1;height:1px;background:var(--bl-line)}
 
@@ -137,6 +137,18 @@ thead th:first-child,tbody td:first-child{text-align:left}
 tbody td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--bl-pale);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--bl-slate)}
 tbody td.b{color:var(--bl-navy);font-weight:800}
 tbody td.sv{color:var(--bl-green-dk);font-weight:800}
+/* prepay schedule: everything in view, no side scroll (Larry 12/15). Days fold under the month, money drops the cents. */
+table.lad{font-size:12.5px}
+table.lad th:nth-child(2),table.lad td:nth-child(2){display:none}
+table.lad thead th{white-space:normal;padding:10px 7px;line-height:1.25;vertical-align:bottom}
+table.lad tbody td{padding:9px 7px}
+table.lad th:first-child,table.lad td:first-child{padding-left:16px}
+table.lad th:last-child,table.lad td:last-child{padding-right:16px}
+table.lad td:first-child small{display:block;font-weight:500;font-size:10.5px;color:var(--bl-steel)}
+table.lad tbody td.up{width:100px}
+table.lad tbody td.cb{white-space:normal;min-width:84px}
+.tscroll.fit{overflow-x:visible}
+@media(max-width:900px){.tscroll.fit{overflow-x:auto}}
 tbody td.cb{color:var(--bl-steel);font-weight:700}
 tbody td.cb.hit{color:#B3261E;font-weight:800}
 tbody td.cb small{display:block;font-weight:500;font-size:10.5px;color:var(--bl-steel)}
@@ -308,8 +320,8 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
         </div>
         <div><button class="minibtn" id="upReset">Reset upsells to commission</button></div>
       </div>
-      <div class="tscroll">
-        <table>
+      <div class="tscroll fit">
+        <table class="lad">
           <thead><tr><th>Paid off in</th><th>Days</th><th>Buy rate</th><th style="text-align:center">Upsell pts</th><th>Prepay rate</th><th>Prepay amount</th><th>Savings</th><th>Commission clawed back</th></tr></thead>
           <tbody id="ladTb"></tbody>
         </table>
@@ -509,17 +521,17 @@ function render(){
     if(!t){ R.tr.style.display='none'; return; }
     R.tr.style.display='';
     R.tr.className=(t.ok?'':'cap')+(t.ok&&t.k===state.sel?' sel':'');
-    R.td[0].textContent='Month '+t.k;
+    R.td[0].innerHTML='Month '+t.k+'<small>days '+((t.k-1)*30+1)+'–'+(t.k*30)+'</small>';
     R.td[1].textContent=((t.k-1)*30+1)+'–'+(t.k*30);
     R.td[2].textContent=rate(t.buy);
     R.td[3].querySelector('.ul').innerHTML=pts(t.up)+' pts'+(t.over?'<i title="Set by hand">●</i>':'');
     R.sl.max=state.maxPts; R.sl.value=t.up;
     R.sl.style.setProperty('--p',(state.maxPts?t.up/state.maxPts*100:0)+'%');
     R.td[4].textContent=rate(t.sell);
-    R.td[5].textContent=money(t.payoff);
-    R.td[6].textContent=t.ok?money(t.save):'Not offered: '+rate(t.sell)+' reaches the '+rate(c.sell)+' headline';
+    R.td[5].textContent=m0(t.payoff);
+    R.td[6].textContent=t.ok?m0(t.save):'Not offered: '+rate(t.sell)+' reaches the '+rate(c.sell)+' headline';
     R.td[7].className='cb'+(t.ok&&t.claw>0?' hit':'');
-    R.td[7].innerHTML=!t.ok?'':(t.claw>0? money(t.claw)+'<small>'+pts(r4(state.pts-t.up))+' pts back · you keep '+money(t.keep)+'</small>' : 'None<small>you keep '+money(t.keep)+'</small>');
+    R.td[7].innerHTML=!t.ok?'':(t.claw>0? m0(t.claw)+'<small>'+pts(r4(state.pts-t.up))+' pts back, keep '+m0(t.keep)+'</small>' : 'None<small>keep '+m0(t.keep)+'</small>');
   });
   $('ladRt').textContent=OK.length?('Months 1–'+OK.length+' of '+M):'No discount';
   var f;
