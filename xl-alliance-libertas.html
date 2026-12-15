@@ -213,13 +213,14 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
   <div class="lrules">
     <div class="h">XL Alliance LLC · Libertas approval of Dec 14, 2026 · $400,000 max</div>
     <ol>
-      <li><span class="n">1</span><b>Max points is 12 on this approval.</b> Buy rates: 16 mo <b>1.28</b>, 17 mo <b>1.30</b>, 18 mo <b>1.32</b> (the email's 1.40 / 1.42 / 1.44 less 12).</li>
+      <li><span class="n">1</span><b>Max points is 12.</b> Buy rates at full points: 12 mo <b>1.20</b> (quoted 12/15), 16 mo <b>1.28</b>, 17 mo <b>1.30</b>, 18 mo <b>1.32</b>.</li>
       <li><span class="n">2</span><b>4.2 payments per month</b> (18 months = 75.6 weekly). The weekly rounds up to the cent, so the last payment is smaller.</li>
       <li><span class="n">3</span><b>The 30-day prepay buy rate is 2 points above your points on the deal</b> (10 pts → 1.12).<span class="live" id="ruleM1"></span></li>
       <li><span class="n">4</span><b>Libertas' floor on the 30-day prepay buy rate is 1.07.</b> It never goes below that, even at low points.</li>
       <li><span class="n">5</span><b>Prepay points are adjustable month by month.</b> Each month starts at your commission.</li>
       <li><span class="n">6</span><b>The prepay schedule never exceeds the headline rate.</b> It stops at the first month that would reach it.</li>
       <li><span class="n">7</span><b>Prepays run 6 months</b>, +0.02 a month, the same six months Libertas printed on the approval.</li>
+      <li><span class="n">8</span><b>3 for 1 cut.</b> Every 3 points of commission you give up takes 1 point off the buy rate. Take 6 on the 12-month: buy 1.18, factor 1.24. <span class="live" id="ruleCut"></span></li>
     </ol>
   </div>
 
@@ -241,8 +242,8 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
 
     <div class="ctl">
       <div class="top"><div class="lbl">Term (months)</div><div class="valtx" id="termTx"></div></div>
-      <input id="termR" type="range" min="16" max="18" step="1" />
-      <div class="range"><span>16 mo</span><span>17 mo</span><span>18 mo</span></div>
+      <input id="termR" type="range" min="0" max="3" step="1" />
+      <div class="range"><span>12 mo</span><span>16 mo</span><span>17 mo</span><span>18 mo</span></div>
       <div class="sub" id="termSub"></div>
     </div>
 
@@ -257,7 +258,7 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
       <div class="top"><div class="lbl">Commission</div><div class="valtx" id="ptsTx"></div></div>
       <input id="ptsR" type="range" min="0" max="12" step="0.5" />
       <div class="range"><span>0.0 pts</span><span id="ptsMaxTx">12.0 pts max</span></div>
-      <div class="sub">1 point = <b>0.01</b> on the rate.</div>
+      <div class="sub">1 point = <b>0.01</b> on the rate. Every 3 points you give up also cuts the buy rate 1 point.</div>
     </div>
 
     <button class="btn ghost" id="resetBtn" style="margin-top:6px">Reset to defaults</button>
@@ -327,7 +328,8 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
     <div class="card soft">
       <div class="bar">How the math works</div>
       <ul class="notes">
-        <li><b>Buy rate = the email's Funding Cost Ratio − 12 points</b>: 16 mo 1.40 → <b>1.28</b>, 17 mo 1.42 → <b>1.30</b>, 18 mo 1.44 → <b>1.32</b>. Only those three terms were approved, up to $400,000.</li>
+        <li><b>Buy rate = the email's Funding Cost Ratio − 12 points</b>: 16 mo 1.40 → <b>1.28</b>, 17 mo 1.42 → <b>1.30</b>, 18 mo 1.44 → <b>1.32</b>, up to $400,000. <b>The 12-month (1.20 buy / 1.32 at 12 points) was quoted by Libertas on 12/15</b> and is not on the approval email yet.</li>
+        <li><b>3 for 1 cut: every 3 points of commission you give up takes 1 point off the buy rate</b>, on any term. At 12 months: 12 pts = 1.20 / 1.32, 9 pts = 1.19 / 1.28, 6 pts = 1.18 / 1.24, 3 pts = 1.17 / 1.20. The cut only moves in whole 3-point steps here, so 7 or 8 points still gets the 1-point cut that 9 does.</li>
         <li><b>Sell rate = buy rate + commission ÷ 100.</b> Total payback = funding × sell rate.</li>
         <li><b>Payments = months × 4.2</b> (18 months = 75.6). Weekly = payback ÷ that count, <b>rounded up to the cent</b>, so the last payment is smaller. At full points this matches the email to the penny: $7,619.05 / $7,955.19 / $8,333.34.</li>
         <li><b>30-day prepay buy rate = 1 + (commission + 2 pts) ÷ 100, never below 1.07</b> (Libertas' floor). At 12 points that is 1.14 buy and 1.26 with points; the email itself printed 1.25, one point lower. Each later month adds 0.02 to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
@@ -376,7 +378,11 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
    OR00052250 16 mo 1.40 / OR00052251 17 mo 1.42 / OR00052252 18 mo 1.44. Prepays printed for the 18-mo:
    1.25 -> 1.35 (+0.02/mo, 6 months) at 12 pts = buy 1.13 at month 1 = commission + 1. */
 var PPM=4.2, FLOOR=1.07, AMT_MIN=10000, AMT_MAX=400000, PP_MONTHS=6;
-var OFFER_ID={16:'OR00052250',17:'OR00052251',18:'OR00052252'};
+var OFFER_ID={12:'quoted by Libertas 12/15',16:'OR00052250',17:'OR00052251',18:'OR00052252'};
+/* 12 mo added 12/15 from Libertas (Slack): 1.20 buy / 1.32 at 12 pts. "Figure 3 for 1 cut": every 3 points of commission
+   given up takes 1 point off the buy rate (take 6 of 12 -> buy 1.18, factor 1.24). Whole 3-point steps only. */
+var TERMS=[12,16,17,18], BASE_BUY={12:1.20,16:1.28,17:1.30,18:1.32}, CUT_PER=3;
+function cutPts(){ return Math.floor((state.maxPts-state.pts)/CUT_PER+1e-9); }
 /* One term slider drives everything (Larry 12/9: no offer tabs). The FCR is anchored at the term it was quoted for;
    each month of term away from it moves the rate by termStep (default 0.02 = Libertas' usual spacing:
    Jones 12 mo 1.32 / 13 mo 1.34, Mike Barney 17 mo 1.40 / 18 mo 1.42, Ocean Dragon 12/13/14 = 1.26/1.28/1.30). */
@@ -387,7 +393,8 @@ function deep(o){ return JSON.parse(JSON.stringify(o)); }
 var state=deep(DEFAULTS);
 try{ var s=JSON.parse(localStorage.getItem(KEY)||'null');
   if(s){ for(var k in DEFAULTS){ if(s[k]!==undefined && typeof s[k]===typeof DEFAULTS[k]) state[k]=s[k]; } } }catch(e){}
-state.spread=DEFAULTS.spread;   /* fixed at + 2, not editable (Larry 12/15) */
+if(TERMS.indexOf(state.m)<0) state.m=DEFAULTS.m;
+state.spread=DEFAULTS.spread;  /* fixed at + 2, not editable (Larry 12/15) */
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 var $=function(id){ return document.getElementById(id); };
@@ -400,7 +407,7 @@ function rate(x){ return x.toFixed(4).replace(/0{1,2}$/,''); }
 function pts(x){ return (Math.abs(x%1)<1e-9)? x.toFixed(0) : x.toFixed(2).replace(/0$/,''); }
 function esc(t){ return String(t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 
-function buyAt(m){ return r4(state.fcr-state.maxPts/100+state.termStep*(m-state.fcrM)); }
+function buyAt(m){ return r4(BASE_BUY[m]-cutPts()/100); }
 function countOf(m){ return Math.round(m*PPM*1000)/1000; }
 function calc(m){
   var buy=buyAt(m), sell=r4(buy+state.pts/100), payback=r2(state.amt*sell), cnt=countOf(m),
@@ -451,8 +458,11 @@ function render(){
   /* left controls */
   setVal('amtV', money(state.amt,0)); setRange('amtR', Math.min(AMT_MAX,Math.max(AMT_MIN,state.amt)));
   $('buyBig').textContent=rate(c.buy);
-  $('buySub').innerHTML=M+'-month offer <b>'+OFFER_ID[M]+'</b>: the email\'s <b>'+rate(r4(c.buy+state.maxPts/100))+'</b> less 12 max points.';
-  $('termTx').textContent=M+' months'; setRange('termR', M);
+  var cut=cutPts(), gave=r4(state.maxPts-state.pts);
+  $('buySub').innerHTML=(M===12?'12-month, <b>quoted by Libertas 12/15</b>':M+'-month offer <b>'+OFFER_ID[M]+'</b>')+': <b>'+rate(BASE_BUY[M])+'</b> buy at the full 12 points.'+
+    (cut?' You gave up '+pts(gave)+' pts, so Libertas cuts the buy <b>'+cut+' pt'+(cut>1?'s':'')+'</b> (3 for 1) to <b>'+rate(c.buy)+'</b>.'
+        :(gave>0?' Give up 3 points to get the first 1-point cut.':' Every 3 points you give up cuts the buy 1 point.'));
+  $('termTx').textContent=M+' months'; setRange('termR', TERMS.indexOf(M));
   $('termSub').innerHTML='<b>'+c.cnt+'</b> weekly payments ('+M+' × 4.2) · buy <b>'+rate(c.buy)+'</b>, sell <b>'+rate(c.sell)+'</b>';
   $('feeTx').textContent=state.fee.toFixed(2)+'%'; setRange('feeR', state.fee);
   $('ptsR').max=state.maxPts; $('ptsMaxTx').textContent=state.maxPts.toFixed(1)+' pts max';
@@ -489,6 +499,7 @@ function render(){
   $('m1Tx').innerHTML='At '+pts(state.pts)+' pts: month 1 buy <b>'+rate(m1Buy())+'</b>'+
     (raw<FLOOR?' <span class="pill">1.07 floor</span> ('+pts(state.pts)+' + '+pts(state.spread)+' = '+rate(raw)+')':'');
   $('ruleM1').textContent='Right now: '+pts(state.pts)+' pts → '+rate(m1Buy())+(raw<FLOOR?' (floored)':'')+'.';
+  $('ruleCut').textContent='Right now: '+pts(state.pts)+' pts → buy '+rate(c.buy)+', factor '+rate(c.sell)+'.';
   $('upReset').style.visibility=Object.keys(state.up).length?'visible':'hidden';
 
   /* ladder table */
@@ -532,7 +543,7 @@ function commit(){ save(); render(); }
 $('amtR').oninput=function(){ state.amt=+this.value; commit(); };
 $('amtV').onchange=function(){ var v=Math.round(+this.value.replace(/[^0-9.]/g,'')); if(v>=1000) state.amt=Math.min(v,AMT_MAX); this.blur(); commit(); };
 $('amtV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
-$('termR').oninput=function(){ state.m=+this.value; commit(); };
+$('termR').oninput=function(){ state.m=TERMS[+this.value]; commit(); };
 $('feeR').oninput=function(){ state.fee=+this.value; commit(); };
 $('ptsR').oninput=function(){ state.pts=Math.min(+this.value,state.maxPts); commit(); };
 $('stepR').oninput=function(){ state.step=r4(+this.value); commit(); };
