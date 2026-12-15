@@ -261,9 +261,7 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
 
     <div class="ctl">
       <div class="top"><div class="lbl">Origination fee</div><div class="valtx" id="feeTx"></div></div>
-      <input id="feeR" type="range" min="0" max="5" step="0.25" />
-      <div class="range"><span>0.0%</span><span>5.0%</span></div>
-      <div class="sub">Charged to the merchant and taken out of funding. The approval has it at <b>2%</b> ($8,000 on $400,000).</div>
+      <div class="sub">Fixed at <b>2%</b> per the approval. Charged to the merchant and taken out of funding ($8,000 on $400,000).</div>
     </div>
 
     <div class="ctl">
@@ -406,7 +404,8 @@ var state=deep(DEFAULTS);
 try{ var s=JSON.parse(localStorage.getItem(KEY)||'null');
   if(s){ for(var k in DEFAULTS){ if(s[k]!==undefined && typeof s[k]===typeof DEFAULTS[k]) state[k]=s[k]; } } }catch(e){}
 if(TERMS.indexOf(state.m)<0) state.m=DEFAULTS.m;
-state.spread=DEFAULTS.spread;  /* fixed at + 2, not editable (Larry 12/15) */
+state.fee=DEFAULTS.fee;   /* origination fee fixed at 2%, not editable (Larry 12/15) */
+state.spread=DEFAULTS.spread; /* fixed at + 2, not editable (Larry 12/15) */
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 var $=function(id){ return document.getElementById(id); };
@@ -476,7 +475,7 @@ function render(){
         :(gave>0?' Give up 3 points to get the first 1-point cut.':' Every 3 points you give up cuts the buy 1 point.'));
   $('termTx').textContent=M+' months'; setRange('termR', TERMS.indexOf(M));
   $('termSub').innerHTML='<b>'+c.cnt+'</b> weekly payments ('+M+' × 4.2) · buy <b>'+rate(c.buy)+'</b>, sell <b>'+rate(c.sell)+'</b>';
-  $('feeTx').textContent=state.fee.toFixed(2)+'%'; setRange('feeR', state.fee);
+  $('feeTx').textContent=state.fee.toFixed(2)+'%';
   $('ptsR').max=state.maxPts; $('ptsMaxTx').textContent=state.maxPts.toFixed(1)+' pts max';
   $('ptsTx').textContent=pts(state.pts)+' pts'; setRange('ptsR', state.pts);
 
@@ -556,7 +555,6 @@ $('amtR').oninput=function(){ state.amt=+this.value; commit(); };
 $('amtV').onchange=function(){ var v=Math.round(+this.value.replace(/[^0-9.]/g,'')); if(v>=1000) state.amt=Math.min(v,AMT_MAX); this.blur(); commit(); };
 $('amtV').onkeydown=function(e){ if(e.key==='Enter') this.onchange(); };
 $('termR').oninput=function(){ state.m=TERMS[+this.value]; commit(); };
-$('feeR').oninput=function(){ state.fee=+this.value; commit(); };
 $('ptsR').oninput=function(){ state.pts=Math.min(+this.value,state.maxPts); commit(); };
 $('stepR').oninput=function(){ state.step=r4(+this.value); commit(); };
 $('upReset').onclick=function(){ state.up={}; commit(); };
