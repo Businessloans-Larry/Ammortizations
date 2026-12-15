@@ -210,11 +210,11 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
     <ol>
       <li><span class="n">1</span><b>Max points is 12 on this approval.</b> Buy rates: 16 mo <b>1.28</b>, 17 mo <b>1.30</b>, 18 mo <b>1.32</b> (the email's 1.40 / 1.42 / 1.44 less 12).</li>
       <li><span class="n">2</span><b>4.2 payments per month</b> (18 months = 75.6 weekly). The weekly rounds up to the cent, so the last payment is smaller.</li>
-      <li><span class="n">3</span><b>The 30-day prepay buy rate moves with your points.</b> The email prints 1.25 at 12 pts, so buy is 1.13: your points + 1. <span class="live" id="ruleM1"></span></li>
+      <li><span class="n">3</span><b>The 30-day prepay buy rate is 2 points above your points on the deal</b> (10 pts → 1.12).<span class="live" id="ruleM1"></span></li>
       <li><span class="n">4</span><b>Libertas' floor on the 30-day prepay buy rate is 1.07.</b> It never goes below that, even at low points.</li>
       <li><span class="n">5</span><b>Prepay points are adjustable month by month.</b> Each month starts at your commission.</li>
       <li><span class="n">6</span><b>The prepay schedule never exceeds the headline rate.</b> It stops at the first month that would reach it.</li>
-      <li><span class="n">7</span><b>Prepays run 6 months</b>, +0.02 a month, the way Libertas printed them (1.25 → 1.35 at 12 pts).</li>
+      <li><span class="n">7</span><b>Prepays run 6 months</b>, +0.02 a month, the same six months Libertas printed on the approval.</li>
     </ol>
   </div>
 
@@ -325,7 +325,7 @@ textarea:focus{outline:none;border-color:var(--bl-green)}
         <li><b>Buy rate = the email's Funding Cost Ratio − 12 points</b>: 16 mo 1.40 → <b>1.28</b>, 17 mo 1.42 → <b>1.30</b>, 18 mo 1.44 → <b>1.32</b>. Only those three terms were approved, up to $400,000.</li>
         <li><b>Sell rate = buy rate + commission ÷ 100.</b> Total payback = funding × sell rate.</li>
         <li><b>Payments = months × 4.2</b> (18 months = 75.6). Weekly = payback ÷ that count, <b>rounded up to the cent</b>, so the last payment is smaller. At full points this matches the email to the penny: $7,619.05 / $7,955.19 / $8,333.34.</li>
-        <li><b>30-day prepay buy rate = 1 + (commission + 1 pt) ÷ 100, never below 1.07</b> (Libertas' floor). The + 1 comes from the email: 1.25 with 12 points built in is a 1.13 buy. Each later month adds 0.02 to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
+        <li><b>30-day prepay buy rate = 1 + (commission + 2 pts) ÷ 100, never below 1.07</b> (Libertas' floor). At 12 points that is 1.14 buy and 1.26 with points; the email itself printed 1.25, one point lower, and the "commission +" slider above the schedule can be set to 1 to match it. Each later month adds 0.02 to the buy rate. Prepay rate = that month's buy rate + its upsell points.</li>
         <li><b>The schedule never reaches the headline rate.</b> It stops at the first month whose prepay rate would equal or beat the sell rate.</li>
         <li><b>Prepays run 6 months</b>, as printed on the approval. Libertas printed the ladder for the 18-month offer only; the 16 and 17-month terms use the same ladder here, so confirm it before quoting those.</li>
         <li>Libertas offers are soft, subject to stips and the merchant interview. No APR shown here.</li>
@@ -374,9 +374,9 @@ var OFFER_ID={16:'OR00052250',17:'OR00052251',18:'OR00052252'};
 /* One term slider drives everything (Larry 12/9: no offer tabs). The FCR is anchored at the term it was quoted for;
    each month of term away from it moves the rate by termStep (default 0.02 = Libertas' usual spacing:
    Jones 12 mo 1.32 / 13 mo 1.34, Mike Barney 17 mo 1.40 / 18 mo 1.42, Ocean Dragon 12/13/14 = 1.26/1.28/1.30). */
-var DEFAULTS={merchant:'XL Alliance LLC',approval:'Dec 14, 2026',offerIds:'OR00052250 / 51 / 52',notes:'',amt:400000,fee:2,pts:12,maxPts:12,spread:1,step:0.02,
+var DEFAULTS={merchant:'XL Alliance LLC',approval:'Dec 14, 2026',offerIds:'OR00052250 / 51 / 52',notes:'',amt:400000,fee:2,pts:12,maxPts:12,spread:2,step:0.02,
   m:18,fcr:1.44,fcrM:18,termStep:0.02,up:{},sel:0};
-var KEY='bl_xl_alliance_libertas_v1';
+var KEY='bl_xl_alliance_libertas_v2';   /* v2: 30-day spread default back to + 2 (Larry 12/15) */
 function deep(o){ return JSON.parse(JSON.stringify(o)); }
 var state=deep(DEFAULTS);
 try{ var s=JSON.parse(localStorage.getItem(KEY)||'null');
